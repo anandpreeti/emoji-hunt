@@ -128,9 +128,14 @@ Test contract (keep stable; update `tests/night-sky.spec.js` in the same change)
 ## Game: Snack Snake (`/snack-snake/`, saves `ss.`)
 
 A cute snake (round mint→sky body, blinking eyes, pink cheeks, a flicking tongue) on a pastel
-checkered garden, 15 columns wide. Swipe anywhere to steer (several turns per swipe are fine),
-or tap the ◀ ▲ ▼ ▶ pads, or use arrow keys / WASD.
+checkered garden, 15 columns wide, filling the screen below the HUD (no tray, no arrow pads).
 
+- **Steering = follow your touch** (owner request): touch anywhere and the snake heads for that
+  cell; hold and drag and it follows the finger; let go and it finishes going to the last touched
+  cell, then carries on straight. A pulsing pink ring marks the target. At each step it moves
+  along the axis with the bigger distance, never reverses into itself, takes the other way toward
+  the target if the first would bonk, and turns sideways if the target is directly behind.
+  Arrow keys / WASD also steer (and clear the touch target).
 - Each snack = +1 and one segment longer. Every 5th snack is a golden ⭐ worth +5 that blinks
   and disappears after 6 seconds. It speeds up with every snack (150 ms per step, down to 70).
 - Bonking a wall or its own tail ends the game (😵 eyes). A U-turn straight back is ignored.
@@ -145,5 +150,7 @@ Test contract (keep stable; update `tests/snack-snake.spec.js` in the same chang
 - `?seed=<n>` deterministic snacks; `?step=<ms>` fixed speed; `?grow=<n>` starts n segments
   longer (to preview the golden look).
 - The first snack is always 3 cells straight ahead, so a new game scores 1 without input.
-- `#score` = the number, `#board[data-dir]` = `up|down|left|right`, `[data-pad="…"]` pads.
+- `#score` = the number, `#board[data-dir]` = `up|down|left|right`, `#board[data-target]` = `x,y` of
+  the touched cell, and `#board[data-cell|data-ox|data-oy]` give the grid geometry so tests can
+  turn a cell into a screen point.
 - `body[data-state]`: `menu`, `playing`, `game-over`. `#next` = Play again, `#home` = menu.

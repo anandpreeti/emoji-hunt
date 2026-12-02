@@ -6,7 +6,7 @@ Tiny, cute games for your phone. Play at **https://emoji-hunt-two.vercel.app**
 |---|---|
 | 🔍 **Emoji Hunt** | Find 3 hidden emojis among drifting look-alikes before time runs out. 3 hearts per run, plus a 📅 daily challenge you can share. |
 | 🌙 **Night Sky Seeker** | Things glow, then fade, in a twilight sky. Catch the ones you're looking for before sunrise. 10 nights to clear. |
-| 🐍 **Snack Snake** | Swipe to steer a cute snake to its snacks. The longer it grows, the more golden and sparkly it gets. Don't bonk! |
+| 🐍 **Snack Snake** | Touch where you want a cute snake to go and lead it to its snacks. The longer it grows, the more golden and sparkly it gets. Don't bonk! |
 
 Every game has a **🎮 Games** button to jump between games, so you only need the one link.
 

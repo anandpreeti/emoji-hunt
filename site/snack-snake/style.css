@@ -1,6 +1,6 @@
 /* Snack Snake: only what is unique to this game. The shared look is /shared/base.css. */
 
-body { touch-action: none; } /* swipes steer the snake instead of scrolling */
+body { touch-action: none; } /* touches steer the snake instead of scrolling */
 .bg { background: linear-gradient(135deg, #d6fff1, #d2f5ff, #fff1c9, #ffe0ef, #d6fff1); background-size: 400% 400%; }
 .b1 { background: #9ff0cb; } .b2 { background: #ffd59e; } .b3 { background: #ffc2de; }
 
@@ -9,14 +9,8 @@ body { touch-action: none; } /* swipes steer the snake instead of scrolling */
 .hud-best { flex: 1; text-align: center; font-weight: 800; font-size: 15px; opacity: .6; }
 .pill { font-size: 17px; font-variant-numeric: tabular-nums; min-width: 74px; text-align: center; }
 
-#tray { gap: 12px; }
-.pad {
-  width: 64px; height: 64px; border: 0; border-radius: 22px; font-size: 24px; color: #5a4a7a;
-  background: rgba(255, 255, 255, .72);
-  box-shadow: 0 6px 14px rgba(70, 30, 110, .14), inset 0 -3px 0 rgba(70, 30, 110, .07);
-  transition: transform .08s;
-}
-.pad:active, .pad.hit { transform: scale(.88); background: linear-gradient(135deg, #b8ffd9, #9ee7ff); }
+/* No arrow pads: the garden takes the space down to the bottom edge. */
+#board { bottom: calc(var(--safe-b) + 14px); }
 
 /* ---------- menu ---------- */
 .logo { font-size: 76px; animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 12px 14px rgba(70, 30, 110, .25)); }

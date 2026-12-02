@@ -1,4 +1,5 @@
-// Snack Snake: swipe (or tap the arrows) to steer a cute snake to its snacks.
+// Snack Snake: touch where you want the cute snake to go (hold and drag and it follows
+// your finger; arrow keys work too) and steer it to its snacks.
 // Bonk a wall or your own tail and it's over. The longer it grows, the more golden and
 // sparkly it gets: "Shiny!", then "Golden!", then a crowned "Royal snake!". See CLAUDE.md.
 import {
@@ -59,6 +60,7 @@ let dead = false;
 let milestone = 0;
 let sparkles = [];
 let sparkleAcc = 0;
+let target = null; // cell the snake is heading for (set by touch), or null = keep going
 
 function setState(s) {
   body.dataset.state = s;
@@ -77,6 +79,7 @@ function layout() {
   g.rows = Math.max(10, Math.floor((r.height - 8) / g.cell));
   g.ox = (r.width - COLS * g.cell) / 2;
   g.oy = (r.height - g.rows * g.cell) / 2;
+  Object.assign(boardEl.dataset, { cell: g.cell, ox: g.ox, oy: g.oy }); // for tests
 }
 
 // How golden the snake is: 0 at the start, 1 at length 26.
@@ -97,6 +100,7 @@ function start() {
   prev = snake.map((p) => ({ ...p }));
   dir = 'right';
   queue = [];
+  target = null;
   boardEl.dataset.dir = dir;
   score = 0;
   eaten = 0;
@@ -118,8 +122,6 @@ function turn(name) {
   const b = DIRS[last];
   if (name === last || (a.x === -b.x && a.y === -b.y)) return;
   if (queue.length < 2) queue.push(name);
-  const pad = document.querySelector(`[data-pad="${name}"]`);
-  if (pad) replayClass(pad, 'hit');
 }
 
 function placeSnack(forceNormal = false) {
@@ -136,7 +138,32 @@ const toScreen = (cx, cy) => {
   return { x: r.left + g.ox + (cx + 0.5) * g.cell, y: r.top + g.oy + (cy + 0.5) * g.cell };
 };
 
+const opposite = (a, b) => DIRS[a].x === -DIRS[b].x && DIRS[a].y === -DIRS[b].y;
+const deadly = (name) => {
+  const h = snake[0];
+  const x = h.x + DIRS[name].x;
+  const y = h.y + DIRS[name].y;
+  return x < 0 || x >= COLS || y < 0 || y >= g.rows || snake.slice(0, -1).some((p) => p.x === x && p.y === y);
+};
+
+// Picks the next direction toward the touched cell. It never reverses into itself, and if
+// the first choice would bonk while the other way toward the target is safe, it takes that.
+function steerToTarget() {
+  const h = snake[0];
+  const dx = target.x - h.x;
+  const dy = target.y - h.y;
+  if (!dx && !dy) { target = null; return; }
+  const horiz = dx > 0 ? 'right' : 'left';
+  const vert = dy > 0 ? 'down' : 'up';
+  let options = Math.abs(dx) >= Math.abs(dy) ? [dx && horiz, dy && vert] : [dy && vert, dx && horiz];
+  options = options.filter((o) => o && !opposite(o, dir));
+  if (!options.length) options = dir === 'left' || dir === 'right' ? ['up', 'down'] : ['left', 'right']; // target is behind: turn
+  const next = options.find((o) => !deadly(o)) || options[0];
+  if (next !== dir) { dir = next; boardEl.dataset.dir = dir; }
+}
+
 function step() {
+  if (!queue.length && target) steerToTarget();
   if (queue.length) { dir = queue.shift(); boardEl.dataset.dir = dir; }
   const d = DIRS[dir];
   const head = snake[0];
@@ -198,7 +225,7 @@ function bonk() {
 function renderBest() {
   const best = store.read('best', 0);
   $('#best').textContent = best ? `Best: ${best} points` : '';
-  $('#hud-best').textContent = best ? `Best ${best}` : 'Swipe to steer';
+  $('#hud-best').textContent = best ? `Best ${best}` : 'Touch where to go';
 }
 function showMenu() { renderBest(); setState('menu'); }
 
@@ -268,6 +295,18 @@ function draw(t, k, dt) {
     ctx.fillStyle = '#000'; // emoji take the fill's transparency, so use a solid one
     ctx.fillText(snack.emoji, sx, sy + c * 0.04);
     ctx.globalAlpha = 1;
+  }
+
+  // where the snake is heading (touch target)
+  if (target && body.dataset.state === 'playing') {
+    const tx = g.ox + (target.x + 0.5) * c;
+    const ty = g.oy + (target.y + 0.5) * c;
+    const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 6);
+    ctx.strokeStyle = `rgba(255,95,158,${0.45 + 0.3 * pulse})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(tx, ty, c * (0.32 + 0.1 * pulse), 0, 6.283); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,95,158,0.55)';
+    ctx.beginPath(); ctx.arc(tx, ty, c * 0.08, 0, 6.283); ctx.fill();
   }
 
   // snake (each segment glides from its previous cell to its current one)
@@ -418,28 +457,27 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-// ---------- controls: swipe anywhere, arrow pads, keyboard ----------
-let swipe = null;
-document.addEventListener('pointerdown', (e) => {
-  if (body.dataset.state !== 'playing' || e.target.closest('button')) return;
-  swipe = { x: e.clientX, y: e.clientY };
-});
-document.addEventListener('pointermove', (e) => {
-  if (!swipe) return;
-  const dx = e.clientX - swipe.x;
-  const dy = e.clientY - swipe.y;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
-  turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
-  swipe = { x: e.clientX, y: e.clientY }; // keep steering within one swipe
-});
-const endSwipe = () => { swipe = null; };
-document.addEventListener('pointerup', endSwipe);
-document.addEventListener('pointercancel', endSwipe);
-for (const pad of document.querySelectorAll('[data-pad]')) {
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); turn(pad.dataset.pad); });
+// ---------- controls: touch where to go (hold + drag to lead it), keyboard ----------
+let touching = false;
+function aimAt(e) {
+  const r = boardEl.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left - g.ox) / g.cell);
+  const y = Math.floor((e.clientY - r.top - g.oy) / g.cell);
+  target = { x: clamp(x, 0, COLS - 1), y: clamp(y, 0, g.rows - 1) };
+  queue = [];
+  boardEl.dataset.target = `${target.x},${target.y}`;
 }
+document.addEventListener('pointerdown', (e) => {
+  if (body.dataset.state !== 'playing' || e.target.closest('button, a, .sheet')) return;
+  touching = true;
+  aimAt(e);
+});
+document.addEventListener('pointermove', (e) => { if (touching && body.dataset.state === 'playing') aimAt(e); });
+const release = () => { touching = false; };
+document.addEventListener('pointerup', release);
+document.addEventListener('pointercancel', release);
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
-document.addEventListener('keydown', (e) => { if (KEYS[e.key]) { e.preventDefault(); turn(KEYS[e.key]); } });
+document.addEventListener('keydown', (e) => { if (KEYS[e.key]) { e.preventDefault(); target = null; turn(KEYS[e.key]); } });
 
 $('#start').addEventListener('click', start);
 $('#home').addEventListener('click', showMenu);

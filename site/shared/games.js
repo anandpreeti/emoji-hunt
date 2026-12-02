@@ -39,7 +39,7 @@ export const GAMES = [
     slug: 'snack-snake',
     name: 'Snack Snake',
     emoji: '🐍',
-    tagline: "Swipe to steer, eat snacks, don't bonk!",
+    tagline: "Touch where to go, eat snacks, don't bonk!",
     tile: 'linear-gradient(135deg, #7cf0b0, #5fd3ff)',
     progress() {
       const best = makeStore('ss.').read('best', 0);
