@@ -44,3 +44,17 @@ test('villains reaching the nest raid it after 3 hits', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-state', 'level-failed', { timeout: 10000 });
   await expect(page.locator('#nest')).toHaveAttribute('data-hearts', '0');
 });
+
+test('villains can hurt the baby dragons: two bumps and a baby is lost', async ({ page }) => {
+  await page.goto('/dragon-nest/?seed=1&eat=1&hatch=0.3&hunt=1&speed=2.5&goal=9');
+  await tapLevel(page, 1);
+  const spot = await page.locator('#board').evaluate((b) => {
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width - 70, y: r.top + r.height * 0.58 };
+  });
+  await page.touchscreen.tap(spot.x, spot.y);
+  await expect(page.locator('#babies')).toHaveText('1', { timeout: 8000 });
+  const box = await page.locator('#board').boundingBox();
+  await page.touchscreen.tap(box.x + 20, box.y + 20); // mom leaves the babies alone
+  await expect(page.locator('#board')).not.toHaveAttribute('data-lost', '0', { timeout: 20000 });
+});

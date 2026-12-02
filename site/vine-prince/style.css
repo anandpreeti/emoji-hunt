@@ -15,7 +15,7 @@ body { touch-action: none; } /* taps and swipes hop vines instead of scrolling *
 .flowers { flex: none; font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; }
 
 /* ---------- menu ---------- */
-.logo { font-size: 72px; animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 12px 14px rgba(70, 30, 110, .25)); }
+#hero { display: block; margin: 0 auto -2px; width: 260px; height: 170px; }
 .title { margin: 2px 0 10px; font-size: 62px; line-height: .92; font-weight: 900; letter-spacing: -.02em; }
 .title span {
   display: block;
@@ -43,4 +43,4 @@ body { touch-action: none; } /* taps and swipes hop vines instead of scrolling *
 .chap:disabled { opacity: .5; }
 @keyframes breathe-soft { 50% { transform: scale(1.06); } }
 
-@media (prefers-reduced-motion: reduce) { .logo, .chap.next { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .chap.next { animation: none; } }

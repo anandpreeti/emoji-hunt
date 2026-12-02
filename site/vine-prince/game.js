@@ -1,5 +1,5 @@
-// Vine Prince: the prince climbs three magic vines on his own. Tap left or right of him
-// (or swipe) to hop to the next vine and dodge the critters. Each chapter ends with something
+// Vine Prince: the prince climbs three magic vines on his own. Tap a vine and he jumps
+// straight onto it, dodging the critters. Each chapter ends with something
 // of the princess's at the top (slippers, necklace, ring) and the last one with the princess
 // herself. See CLAUDE.md.
 import {
@@ -7,12 +7,13 @@ import {
   createOverlay, replayClass, lockZoom, reducedMotion as reduced,
 } from '/shared/kit.js';
 import { mountGameMenu } from '/shared/games.js';
+import { drawPrince, drawPrincess } from '/vine-prince/art.js';
 
 const CHAPTERS = [
   { item: '🩰', name: 'slippers', title: 'Found her slippers!' },
   { item: '📿', name: 'necklace', title: 'Found her necklace!' },
   { item: '💍', name: 'ring', title: 'Found her ring!' },
-  { item: '👸', name: 'princess', title: 'You found the princess!' },
+  { item: '👑', name: 'princess', title: 'You found the princess!' },
 ];
 const MAX_HEARTS = 3;
 
@@ -179,9 +180,9 @@ function renderHud(hit = false) {
   flowersEl.textContent = String(flowers);
 }
 
-function hop(dir) {
+function jumpTo(next) {
   if (body.dataset.state !== 'playing') return;
-  const next = clamp(lane + dir, 0, 2);
+  next = clamp(next, 0, 2);
   if (next === lane) return;
   lane = next;
   hopT = 0;
@@ -220,7 +221,7 @@ function chapterComplete() {
   const n = chapter;
   overlay.show({
     kind: 'win',
-    emoji: last ? '👸' : c.item,
+    emoji: last ? '💕' : c.item,
     title: c.title,
     stars,
     text: last ? 'Together at last 💕 Thank you for climbing!' : `${flowers} flower${flowers === 1 ? '' : 's'} picked on the way. Keep climbing!`,
@@ -284,21 +285,23 @@ function update(dt, t) {
 }
 
 // ---------- drawing ----------
-function drawVine(x, t, i) {
+function drawVine(x, t, i, top) { // top = screen y where the vine ends (the goal)
   ctx.strokeStyle = '#5cbf7a';
   ctx.lineWidth = 7;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  for (let y = -20; y <= g.h + 20; y += 12) {
+  const y0 = Math.max(-20, Math.floor(top));
+  for (let y = y0; y <= g.h + 20; y += 12) {
     const H = climbed + (g.py - y);
     const wx = x + Math.sin(H / 70 + i * 2) * 8;
-    if (y === -20) ctx.moveTo(wx, y); else ctx.lineTo(wx, y);
+    if (y === y0) ctx.moveTo(wx, y); else ctx.lineTo(wx, y);
   }
   ctx.stroke();
   // leaves every 60px of height
   const start = Math.floor((climbed - (g.h - g.py) - 60) / 60) * 60;
   for (let H = start; H < climbed + g.py + 60; H += 60) {
     const y = screenY(H);
+    if (y < top) continue;
     const wx = x + Math.sin(H / 70 + i * 2) * 8;
     const side = (Math.floor(H / 60) + i) % 2 ? 1 : -1;
     ctx.fillStyle = side > 0 ? '#7fdc9a' : '#69cf8a';
@@ -328,7 +331,8 @@ function draw(t) {
     ctx.fill();
   }
 
-  g.lanes.forEach((x, i) => drawVine(x, t, i));
+  const vineTop = screenY(length + 20);
+  g.lanes.forEach((x, i) => drawVine(x, t, i, vineTop));
 
   // the goal at the top: a cloud with the item (or the princess on her balcony)
   const gy = screenY(length + 40);
@@ -349,11 +353,14 @@ function draw(t) {
     glow.addColorStop(1, 'rgba(255,225,120,0)');
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(g.w / 2, gy - 30, 60, 0, 6.283); ctx.fill();
-    ctx.font = `${last ? 56 : 46}px serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#000';
-    ctx.fillText(c.item, g.w / 2, gy - 34 + (reduced ? 0 : Math.sin(t * 3) * 4));
+    if (last) drawPrincess(ctx, g.w / 2, gy - 52, 84, { t });
+    else {
+      ctx.font = '46px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#000';
+      ctx.fillText(c.item, g.w / 2, gy - 34 + (reduced ? 0 : Math.sin(t * 3) * 4));
+    }
   }
 
   // critters, flowers, hearts
@@ -388,16 +395,12 @@ function draw(t) {
   // the prince, swaying as he climbs, hopping in an arc between vines
   const blink = safe > 0 && Math.floor(t * 12) % 2 === 0;
   if (!blink) {
-    const arc = Math.sin(Math.PI * hopT) * 18;
-    const sway = reduced ? 0 : Math.sin(t * 9) * 0.12;
+    const arc = Math.sin(Math.PI * hopT) * 22;
+    const failed = body.dataset.state === 'chapter-failed';
     ctx.save();
     ctx.translate(px, g.py - arc);
-    ctx.rotate(body.dataset.state === 'chapter-failed' ? 0.6 : sway);
-    ctx.fillStyle = 'rgba(60,120,80,0.25)';
-    ctx.beginPath(); ctx.ellipse(0, 26, 16, 4, 0, 0, 6.283); ctx.fill();
-    ctx.font = '46px serif';
-    ctx.fillStyle = '#000';
-    ctx.fillText('🤴', 0, 0);
+    ctx.rotate(failed ? 0.5 : reduced ? 0 : Math.sin(t * 4.5) * 0.05);
+    drawPrince(ctx, 0, 0, 78, { t, climb: body.dataset.state === 'playing' && hopT >= 1, sad: failed });
     ctx.restore();
   }
 }
@@ -410,33 +413,50 @@ function tick(now) {
   const t = now / 1000;
   if (body.dataset.state === 'playing') update(dt, t);
   draw(t);
+  if (body.dataset.state === 'menu') drawHero(t);
   fx.draw(dt);
   requestAnimationFrame(tick);
 }
 
-// ---------- controls: tap left / right of the prince, swipe, or arrow keys ----------
-let swipe = null;
+// ---------- controls: tap a vine to jump onto it (arrow keys move one vine) ----------
 document.addEventListener('pointerdown', (e) => {
   if (body.dataset.state !== 'playing' || e.target.closest('button, a, .sheet')) return;
-  swipe = { x: e.clientX, moved: false };
+  const x = e.clientX - boardEl.getBoundingClientRect().left;
+  let nearest = 0;
+  g.lanes.forEach((lx, i) => { if (Math.abs(lx - x) < Math.abs(g.lanes[nearest] - x)) nearest = i; });
+  jumpTo(nearest);
 });
-document.addEventListener('pointermove', (e) => {
-  if (!swipe || swipe.moved) return;
-  const dx = e.clientX - swipe.x;
-  if (Math.abs(dx) > 28) { swipe.moved = true; hop(dx > 0 ? 1 : -1); }
-});
-document.addEventListener('pointerup', (e) => {
-  if (swipe && !swipe.moved && body.dataset.state === 'playing') {
-    const r = boardEl.getBoundingClientRect();
-    hop(e.clientX - r.left < px ? -1 : 1);
-  }
-  swipe = null;
-});
-document.addEventListener('pointercancel', () => { swipe = null; });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft' || e.key === 'a') hop(-1);
-  if (e.key === 'ArrowRight' || e.key === 'd') hop(1);
+  if (e.key === 'ArrowLeft' || e.key === 'a') jumpTo(lane - 1);
+  if (e.key === 'ArrowRight' || e.key === 'd') jumpTo(lane + 1);
 });
+
+// ---------- menu hero: the prince on a bit of vine, the princess waiting ----------
+const hero = $('#hero');
+const hctx = hero.getContext('2d');
+function setupHero() {
+  const d = Math.min(window.devicePixelRatio || 1, 2);
+  hero.width = 260 * d;
+  hero.height = 170 * d;
+  hctx.setTransform(d, 0, 0, d, 0, 0);
+}
+function drawHero(t) {
+  hctx.clearRect(0, 0, 260, 170);
+  hctx.strokeStyle = '#5cbf7a';
+  hctx.lineWidth = 6;
+  hctx.lineCap = 'round';
+  hctx.beginPath();
+  for (let y = 0; y <= 170; y += 10) { const x = 80 + Math.sin(y / 30) * 5; if (y) hctx.lineTo(x, y); else hctx.moveTo(x, y); }
+  hctx.stroke();
+  hctx.fillStyle = '#7fdc9a';
+  for (const [lx, ly, r] of [[92, 30, 0.7], [68, 75, -0.7], [92, 130, 0.7]]) { hctx.save(); hctx.translate(lx, ly); hctx.rotate(r); hctx.beginPath(); hctx.ellipse(0, 0, 11, 5.5, 0, 0, 6.283); hctx.fill(); hctx.restore(); }
+  drawPrince(hctx, 80, 98, 96, { t });
+  drawPrincess(hctx, 195, 92, 100, { t });
+  hctx.font = '18px serif';
+  hctx.textAlign = 'center';
+  hctx.fillStyle = '#000';
+  hctx.fillText('💕', 140, 40 + (reduced ? 0 : Math.sin(t * 3) * 4));
+}
 
 $('#home').addEventListener('click', showMenu);
 muteBtn.addEventListener('click', () => { sound.toggle(); renderMute(); });
@@ -445,6 +465,7 @@ lockZoom();
 mountGameMenu('vine-prince');
 
 layout();
+setupHero();
 renderMute();
 showMenu();
 requestAnimationFrame(tick);

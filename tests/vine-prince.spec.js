@@ -2,11 +2,6 @@
 import { test, expect } from '@playwright/test';
 
 const tapChapter = (page, n) => page.locator(`[data-chapter="${n}"]`).tap({ force: true });
-const prince = async (page) => page.locator('#board').evaluate((b) => {
-  const r = b.getBoundingClientRect();
-  const lane = Number(b.dataset.lane);
-  return { x: r.left + r.width * [0.2, 0.5, 0.8][lane], y: r.top + r.height * 0.72 };
-});
 
 test('menu shows 4 chapters with the items still to find', async ({ page }) => {
   const errors = [];
@@ -19,16 +14,25 @@ test('menu shows 4 chapters with the items still to find', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('tapping left or right of the prince hops vines', async ({ page }) => {
+const vinePoint = async (page, lane) => page.locator('#board').evaluate((b, l) => {
+  const r = b.getBoundingClientRect();
+  return { x: r.left + r.width * [0.2, 0.5, 0.8][l], y: r.top + r.height * 0.4 };
+}, lane);
+
+test('tapping a vine makes the prince jump straight onto that vine', async ({ page }) => {
   await page.goto('/vine-prince/?seed=1');
   await tapChapter(page, 1);
   await expect(page.locator('#hearts')).toHaveAttribute('data-hearts', '3');
   await expect(page.locator('#board')).toHaveAttribute('data-lane', '1');
-  const p = await prince(page);
-  await page.touchscreen.tap(p.x + 80, p.y);
+  let p = await vinePoint(page, 2);
+  await page.touchscreen.tap(p.x, p.y);
   await expect(page.locator('#board')).toHaveAttribute('data-lane', '2');
-  await page.touchscreen.tap(p.x - 120, p.y);
-  await expect(page.locator('#board')).toHaveAttribute('data-lane', '1');
+  p = await vinePoint(page, 0); // two vines over in one jump
+  await page.touchscreen.tap(p.x, p.y);
+  await expect(page.locator('#board')).toHaveAttribute('data-lane', '0');
+  p = await vinePoint(page, 0); // tapping his own vine does nothing
+  await page.touchscreen.tap(p.x, p.y);
+  await expect(page.locator('#board')).toHaveAttribute('data-lane', '0');
 });
 
 test('staying on the middle vine bumps into the first critter', async ({ page }) => {

@@ -38,7 +38,7 @@ site/                      ← deployed as is (Vercel outputDirectory)
   snack-snake/             ← index.html, style.css (game-only), game.js
   dragon/                  ← index.html, style.css (game-only), game.js
   dragon-nest/             ← index.html, style.css (game-only), game.js
-  vine-prince/             ← index.html, style.css (game-only), game.js
+  vine-prince/             ← index.html, style.css (game-only), game.js, art.js (prince + princess)
 tests/                     ← one spec per game + arcade.spec.js (home page)
 tools/make-icons.js        ← `npm run icons` renders site/icons/ (Apple emoji on macOS)
 playwright.config.js       ← iPhone 14 screen + touch, in Chromium (WebKit crashes on this macOS)
@@ -195,7 +195,11 @@ The same drawn dragon (lilac mom; babies in mint / peach / sky / lemon) and a tw
   touches and gets chubbier; a ring around it fills up. After 4 villains it **lays an egg** in the
   nest ("Plop! 🥚") and slims back down.
 - Eggs wobble, crack and **hatch after 4 seconds** into a baby dragon. Babies circle the nest and
-  puff little fireballs at the nearest villain.
+  puff a little fireball at the nearest villain in range (every 2s, range 120px).
+- **Villains can hurt the babies** (owner request: otherwise too easy). Each baby has 2 hearts:
+  a bump = "Ow! 🥺" (it looks hurt), a second = "Oh no! 💔" and the baby is lost (no longer counts
+  for the goal). **Hunters** glow red and go for the nearest baby instead of the nest, walking
+  past the nest (15% of villains on level 1, then 36%, 44%, 52%, 60%; 25% faster).
 - Villains walk to the nest; one that reaches it = −1 of the nest's 3 ❤️. 0 = "The nest was
   raided!" and the level is retried.
 - **5 levels**: hatch 2, 3, 4, 5, 6 babies (villains faster and more frequent each level). Clear a
@@ -204,9 +208,10 @@ The same drawn dragon (lilac mom; babies in mint / peach / sky / lemon) and a tw
 
 Test contract (keep stable; update `tests/dragon-nest.spec.js` in the same change):
 - `?seed=<n>`; `?speed=<x>` villain speed + spawn rate; `?eat=<n>` villains per egg (default 4);
-  `?hatch=<s>` hatch time (default 4). The first villain always comes from the right.
+  `?hatch=<s>` hatch time (default 4); `?hunt=1` every villain hunts babies; `?goal=<n>` babies
+  needed. The first villain always comes from the right.
 - `#levels` holds `button[data-level="1..5"]` (locked = `disabled`); `#nest[data-hearts]` 0..3,
-  `#babies`, `#goal`, `#board[data-growth]`.
+  `#babies` (alive), `#goal`, `#board[data-growth]`, `#board[data-lost]` (babies lost this level).
 - `body[data-state]`: `menu`, `playing`, `level-complete`, `level-failed`.
 
 ## Game: Vine Prince (`/vine-prince/`, saves `vp.`)
@@ -214,14 +219,20 @@ Test contract (keep stable; update `tests/dragon-nest.spec.js` in the same chang
 The owner's idea ("a prince on a vine, villains on the vine, he finds her slippers, necklace,
 ring and eventually the princess"); Claude filled in the rules.
 
-- The 🤴 prince climbs **3 magic vines** by himself (wavy vines, leaves, buds, drifting clouds).
-  **Tap left or right of him** (or swipe, or arrow keys) to hop one vine over.
+- The prince and princess are **drawn on canvas, not emoji** (owner request): a cute chibi prince
+  with his whole body in white (white coat, gold crown/belt/buttons, pastel-blue sash, lilac cape,
+  boots; arms and legs move as he climbs) and a princess in a white ball gown (golden hair, tiara,
+  pink ribbon, waving). Both are in `vine-prince/art.js`; the menu shows them together.
+- He climbs **3 magic vines** by himself (wavy vines, leaves, buds, drifting clouds).
+  **Tap a vine and he jumps straight onto it** (owner request; also two vines over). Arrow keys
+  move one vine.
 - Critters on the vines: 🐛 and 🐌 sit still; 🕷️ bobs on its thread (chapter 2+); 🐝 flies across
   between vines (chapter 3+). From chapter 2 a row can block two vines (never all three). A bump =
   −1 of 3 ❤️ and a moment of blinking safety; 0 = "Too many critters!" and the chapter is retried.
 - 🌸 flowers to pick on free vines (counted in the HUD); a rare 💗 heals one heart.
-- **4 chapters**, each ending at the top: 🩰 slippers, 📿 necklace, 💍 ring, then 👸 the princess
-  on a castle balcony ("Together at last 💕"). The menu shows the four items (grey until found).
+- **4 chapters**, each ending at the top: 🩰 slippers, 📿 necklace, 💍 ring, then the drawn
+  princess on a castle balcony ("Together at last 💕"); the vines end at the goal. The menu shows
+  the four finds (🩰 📿 💍 👑, grey until found).
   Stars by hearts left. The HUD bar shows how far up he is.
 
 Test contract (keep stable; update `tests/vine-prince.spec.js` in the same change):

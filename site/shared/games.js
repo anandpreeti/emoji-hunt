@@ -71,12 +71,12 @@ export const GAMES = [
   {
     slug: 'vine-prince',
     name: 'Vine Prince',
-    emoji: '🤴',
+    emoji: '👑',
     tagline: 'Climb the vines, dodge critters, find the princess',
     tile: 'linear-gradient(180deg, #a8dcff, #c8f5d8 60%, #ffd1e6)',
     progress() {
       const found = makeStore('vp.').read('found', {});
-      const items = ['🩰', '📿', '💍', '👸'].filter((_, i) => found[i + 1]);
+      const items = ['🩰', '📿', '💍', '👑'].filter((_, i) => found[i + 1]);
       return items.length ? `Found ${items.join(' ')}` : '4 chapters to climb';
     },
   },

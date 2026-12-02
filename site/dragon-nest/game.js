@@ -35,6 +35,8 @@ const seedParam = params.get('seed');
 const speedMult = Math.max(0.1, Number(params.get('speed')) || 1); // tests: ?speed=6
 const eatPerEgg = Math.max(1, Number(params.get('eat')) || 4); // tests: ?eat=1
 const hatchTime = Math.max(0.1, Number(params.get('hatch')) || 4); // tests: ?hatch=0.3
+const allHunt = params.get('hunt') === '1'; // tests: every villain goes for the babies
+const goalOverride = Number(params.get('goal')) || null; // tests: babies needed to finish
 
 let rand = Math.random;
 const pick = (arr, r = rand) => arr[Math.floor(r() * arr.length)];
@@ -66,7 +68,9 @@ let babies = [];
 let sparks = [];
 let spawnIn = 0;
 let firstSpawned = false;
+let firstSpawnedCount = 0;
 let eaten = 0;
+let lost = 0; // babies that fainted this level
 let flash = 0;
 
 const setState = (s) => {
@@ -89,6 +93,7 @@ function layout() {
 
 const config = (n) => ({
   goal: n + 1,
+  hunters: n === 1 ? 0.15 : Math.min(0.6, 0.2 + n * 0.08), // share of villains that go for the babies
   every: Math.max(0.75, 2.5 - n * 0.3) / speedMult,
   speed: (30 + n * 7) * speedMult,
 });
@@ -135,6 +140,7 @@ function renderHud(hit = false) {
   babiesEl.textContent = String(babies.length);
   goalEl.textContent = String(goal);
   boardEl.dataset.growth = String(mom.growth);
+  boardEl.dataset.lost = String(lost);
 }
 
 function startLevel(n) {
@@ -142,15 +148,17 @@ function startLevel(n) {
   layout();
   level = n;
   rand = seedParam !== null ? mulberry32(Number(seedParam) * 3571 + n) : Math.random;
-  goal = config(n).goal;
+  goal = goalOverride ?? config(n).goal;
   hearts = NEST_HEARTS;
   villains = [];
   eggs = [];
   babies = [];
   sparks = [];
   eaten = 0;
+  lost = 0;
   flash = 0;
   firstSpawned = false;
+  firstSpawnedCount = 0;
   spawnIn = 1 / speedMult;
   Object.assign(mom, { x: g.nx, y: g.ny - g.nestR * 2.2, angle: 0, growth: 0, chomp: 0 });
   mom.tx = mom.x;
@@ -172,7 +180,10 @@ function spawn() {
   villains.push({
     x: g.nx + ux * dist, y: g.ny + uy * dist, emoji: pick(VILLAINS), r: 17,
     speed: cfg.speed * (0.85 + rand() * 0.3), phase: rand() * 6.28, hit: 0,
+    hunter: allHunt || (firstSpawnedCount++ > 0 && rand() < cfg.hunters),
   });
+  const v = villains[villains.length - 1];
+  if (v.hunter) v.speed *= 1.25; // hunters are quicker
 }
 
 const momR = () => 22 + mom.growth * (14 / eatPerEgg);
@@ -202,13 +213,32 @@ function layEgg() {
 
 function hatch(egg) {
   egg.gone = true;
-  babies.push({ x: egg.x, y: egg.y, a: rand() * 6.28, colour: egg.colour, cool: 0.5, aim: 0, open: 0 });
+  babies.push({ x: egg.x, y: egg.y, a: rand() * 6.28, colour: egg.colour, cool: 0.5, aim: 0, open: 0, hp: 2, flash: 0 });
   const p = toScreen(egg.x, egg.y);
   fx.burst(p.x, p.y, 40);
   floatText(p.x, p.y - 26, 'A baby! 🐣', 'good big');
   sfx.hatch();
   renderHud();
   if (babies.length >= goal) levelComplete();
+}
+
+function babyHit(b, v) {
+  v.gone = true;
+  b.hp -= 1;
+  b.flash = 1;
+  const p = toScreen(b.x, b.y);
+  if (b.hp > 0) {
+    floatText(p.x, p.y - 22, 'Ow! 🥺', 'bad');
+    sfx.ouch();
+    return;
+  }
+  babies = babies.filter((x) => x !== b);
+  lost += 1;
+  floatText(p.x, p.y - 22, 'Oh no! 💔', 'bad');
+  fx.burst(p.x, p.y, 20);
+  sfx.lose();
+  replayClass(boardEl, 'ouch');
+  renderHud();
 }
 
 function nestHit(v) {
@@ -253,7 +283,7 @@ function levelFailed() {
     kind: 'lose',
     emoji: '🥺',
     title: 'The nest was raided!',
-    text: `You hatched ${babies.length} of ${goal}. Try again?`,
+    text: `${babies.length} of ${goal} babies safe${lost ? ` · ${lost} lost` : ''}. Try again?`,
     button: 'Try again',
     onButton: () => startLevel(n),
   });
@@ -282,15 +312,25 @@ function update(dt, t) {
   if (spawnIn <= 0) { spawn(); spawnIn = config(level).every; }
 
   for (const v of villains) {
-    const vx = g.nx - v.x;
-    const vy = g.ny - v.y;
+    // Hunters go for the nearest baby (if there is one); everyone else goes for the nest.
+    let goalX = g.nx;
+    let goalY = g.ny;
+    if (v.hunter && babies.length) {
+      let best = Infinity;
+      for (const b of babies) { const bd = Math.hypot(b.x - v.x, b.y - v.y); if (bd < best) { best = bd; goalX = b.x; goalY = b.y; } }
+    }
+    const vx = goalX - v.x;
+    const vy = goalY - v.y;
     const vd = Math.hypot(vx, vy) || 1;
     const side = Math.sin(t * 3 + v.phase) * 14;
     v.x += (vx / vd) * v.speed * dt + (-vy / vd) * side * dt;
     v.y += (vy / vd) * v.speed * dt + (vx / vd) * side * dt;
     v.hit = Math.max(0, v.hit - dt * 4);
     if (Math.hypot(v.x - mom.x, v.y - mom.y) < R * 0.9 + v.r) { eat(v); continue; }
-    if (vd < g.nestR + v.r * 0.5) { nestHit(v); if (body.dataset.state !== 'playing') return; }
+    const hurtBaby = babies.find((b) => Math.hypot(b.x - v.x, b.y - v.y) < 15 + v.r * 0.8);
+    if (hurtBaby) { babyHit(hurtBaby, v); if (body.dataset.state !== 'playing') return; continue; }
+    const chasingBaby = v.hunter && babies.length; // hunters walk past the nest to reach a baby
+    if (!chasingBaby && Math.hypot(g.nx - v.x, g.ny - v.y) < g.nestR + v.r * 0.5) { nestHit(v); if (body.dataset.state !== 'playing') return; }
   }
 
   for (const egg of eggs) {
@@ -306,15 +346,16 @@ function update(dt, t) {
     b.x = g.nx + Math.cos(b.a + i * 2.1) * ring;
     b.y = g.ny + Math.sin(b.a + i * 2.1) * ring * 0.6;
     b.cool -= dt;
+    b.flash = Math.max(0, b.flash - dt * 2.5);
     b.open = Math.max(0, b.open - dt);
     let near = null;
-    let nd = 150;
+    let nd = 120;
     for (const v of villains) {
       const dd = Math.hypot(v.x - b.x, v.y - b.y);
       if (!v.gone && dd < nd) { nd = dd; near = v; }
     }
     if (near && b.cool <= 0) {
-      b.cool = 1.3;
+      b.cool = 2;
       b.open = 0.2;
       b.aim = Math.atan2(near.y - b.y, near.x - b.x);
       const a = b.aim;
@@ -402,6 +443,10 @@ function draw(t, dt) {
     ctx.rotate(reduced ? 0 : Math.sin(t * 8 + v.phase) * 0.15);
     ctx.fillStyle = 'rgba(80,40,110,0.18)';
     ctx.beginPath(); ctx.ellipse(0, v.r * 0.95, v.r * 0.7, v.r * 0.22, 0, 0, 6.283); ctx.fill();
+    if (v.hunter && babies.length) { // hunters glow red: they're after the babies
+      ctx.fillStyle = 'rgba(255,90,120,0.28)';
+      ctx.beginPath(); ctx.arc(0, 0, v.r * 1.25, 0, 6.283); ctx.fill();
+    }
     ctx.font = `${Math.round(v.r * 1.8)}px serif`;
     ctx.fillStyle = '#000';
     ctx.fillText(v.emoji, 0, 0);
@@ -410,7 +455,7 @@ function draw(t, dt) {
 
   // babies + their fire puffs
   for (const b of babies) {
-    drawDragon(ctx, b.x, b.y, 15, { angle: b.aim, t: t + b.a, open: b.open > 0, skin: b.colour.skin, wing: b.colour.wing });
+    drawDragon(ctx, b.x, b.y, 15, { angle: b.aim, t: t + b.a, open: b.open > 0, skin: b.colour.skin, wing: b.colour.wing, hurt: b.hp < 2 ? 0.5 : 0, flash: b.flash });
   }
   for (const s of sparks) {
     const gr = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 10);
