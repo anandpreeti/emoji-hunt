@@ -30,12 +30,15 @@ site/                      ← deployed as is (Vercel outputDirectory)
                               fly-to-tray, overlay card, zoom lock
     base.css               ← pastel background, glass, HUD, tray + slots, buttons, overlay card,
                               🎮 Games menu sheet
+    dragon-art.js          ← drawDragon(): the chubby pastel dragon (Save the Dragon, Dragon Nest)
     games.js               ← THE list of games (name, emoji, tagline, tile colour, progress text).
                               Builds the home page cards and the in-game 🎮 Games menu.
   emoji-hunt/              ← index.html, style.css (game-only), game.js
   night-sky/               ← index.html, style.css (game-only), game.js
   snack-snake/             ← index.html, style.css (game-only), game.js
   dragon/                  ← index.html, style.css (game-only), game.js
+  dragon-nest/             ← index.html, style.css (game-only), game.js
+  vine-prince/             ← index.html, style.css (game-only), game.js
 tests/                     ← one spec per game + arcade.spec.js (home page)
 tools/make-icons.js        ← `npm run icons` renders site/icons/ (Apple emoji on macOS)
 playwright.config.js       ← iPhone 14 screen + touch, in Chromium (WebKit crashes on this macOS)
@@ -59,7 +62,7 @@ Deploys happen on Vercel automatically on every push to `main` (live: emoji-hunt
    markup (`#board`, `#fx`, `#hud`, `#tray`/`#targets`, `#menu` with an `a.back` to `/`, and
    `#overlay` with `#ov-emoji #ov-title #stars #ov-text #next #home`).
 2. Give it its own save prefix: `makeStore('<xx>.')`. Taken: `eh.` (Emoji Hunt), `ns.` (Night
-   Sky), `ss.` (Snack Snake), `dg.` (Save the Dragon).
+   Sky), `ss.` (Snack Snake), `dg.` (Save the Dragon), `dn.` (Dragon Nest), `vp.` (Vine Prince).
 3. Add an entry to `GAMES` in `site/shared/games.js` (this puts it on the home page and in every
    game's 🎮 Games menu), call `mountGameMenu('<slug>')` in the game, and add the slug to `GAMES`
    in `tests/arcade.spec.js`.
@@ -164,19 +167,72 @@ Test contract (keep stable; update `tests/snack-snake.spec.js` in the same chang
 A chubby pastel-lilac dragon, drawn on canvas (not the 🐉 emoji): flapping pink wings, golden
 horns, big shiny eyes, blush, a heart-tipped tail. It sits in the middle of the meadow; tiny
 villains (👾 👻 🦇 🦂, and 😈 from wave 3, which takes two hits) creep in from every edge.
+**A big 👹 boss takes 5 hits** (owner request): bigger and slower, with 5 health dots above it;
+one arrives at the start of every wave from wave 3, and it's worth 5 points.
 
 - **Tap where a villain is** and the dragon turns its head that way and breathes a fireball
   (hold and drag to keep breathing; one fireball per 0.22s).
 - A villain that reaches the dragon = a hit: −1 💗 (of 5), "Ouch!", shake. **It turns redder with
   every hit** (owner request) and looks worried (brow + sweat drop) when badly hurt. 0 💗 = it
   faints (game over). Every 15 villains chased away heals 1 💗.
-- Waves: a new wave every 10 villains; villains get faster, come more often and zig-zag.
-- Best score (villains chased away) is saved.
-- Owner idea, not built (2026-12-02): eating villains, growing, laying eggs, an army of dragons.
-  Recommended as a separate, calmer game instead of adding it here.
+- Waves: a new wave every 10 villains chased away (bosses count as one); villains get faster, come more often and zig-zag.
+- Score = points (villains 1, boss 5); healing every 15 villains chased away. Best score is saved.
+- The owner's "eat, grow, lay eggs, dragon army" idea became its own game: Dragon Nest.
 
 Test contract (keep stable; update `tests/dragon.spec.js` in the same change):
-- `?seed=<n>` deterministic villains; `?speed=<x>` multiplies villain speed and spawn rate.
+- `?seed=<n>` deterministic villains; `?speed=<x>` multiplies villain speed and spawn rate;
+  `?boss=1` makes the first villain a boss.
 - The first villain always comes straight from the right, 0.8s after the start.
 - `#health[data-health]` 0..5, `#score`, `#wave` = `Wave <n>`.
 - `body[data-state]`: `menu`, `playing`, `game-over`. `#next` = Save it again, `#home` = menu.
+
+## Game: Dragon Nest (`/dragon-nest/`, saves `dn.`)
+
+The owner's idea ("eat villains, grow big, lay eggs, army of dragons"); Claude filled in the rules.
+The same drawn dragon (lilac mom; babies in mint / peach / sky / lemon) and a twig nest.
+
+- **Touch where the dragon should go** (hold and drag to lead it). It **eats** any villain it
+  touches and gets chubbier; a ring around it fills up. After 4 villains it **lays an egg** in the
+  nest ("Plop! 🥚") and slims back down.
+- Eggs wobble, crack and **hatch after 4 seconds** into a baby dragon. Babies circle the nest and
+  puff little fireballs at the nearest villain.
+- Villains walk to the nest; one that reaches it = −1 of the nest's 3 ❤️. 0 = "The nest was
+  raided!" and the level is retried.
+- **5 levels**: hatch 2, 3, 4, 5, 6 babies (villains faster and more frequent each level). Clear a
+  level to unlock the next. Stars by nest hearts left (3 = 3★). Level 5 = "The dragon army is
+  complete!".
+
+Test contract (keep stable; update `tests/dragon-nest.spec.js` in the same change):
+- `?seed=<n>`; `?speed=<x>` villain speed + spawn rate; `?eat=<n>` villains per egg (default 4);
+  `?hatch=<s>` hatch time (default 4). The first villain always comes from the right.
+- `#levels` holds `button[data-level="1..5"]` (locked = `disabled`); `#nest[data-hearts]` 0..3,
+  `#babies`, `#goal`, `#board[data-growth]`.
+- `body[data-state]`: `menu`, `playing`, `level-complete`, `level-failed`.
+
+## Game: Vine Prince (`/vine-prince/`, saves `vp.`)
+
+The owner's idea ("a prince on a vine, villains on the vine, he finds her slippers, necklace,
+ring and eventually the princess"); Claude filled in the rules.
+
+- The 🤴 prince climbs **3 magic vines** by himself (wavy vines, leaves, buds, drifting clouds).
+  **Tap left or right of him** (or swipe, or arrow keys) to hop one vine over.
+- Critters on the vines: 🐛 and 🐌 sit still; 🕷️ bobs on its thread (chapter 2+); 🐝 flies across
+  between vines (chapter 3+). From chapter 2 a row can block two vines (never all three). A bump =
+  −1 of 3 ❤️ and a moment of blinking safety; 0 = "Too many critters!" and the chapter is retried.
+- 🌸 flowers to pick on free vines (counted in the HUD); a rare 💗 heals one heart.
+- **4 chapters**, each ending at the top: 🩰 slippers, 📿 necklace, 💍 ring, then 👸 the princess
+  on a castle balcony ("Together at last 💕"). The menu shows the four items (grey until found).
+  Stars by hearts left. The HUD bar shows how far up he is.
+
+Test contract (keep stable; update `tests/vine-prince.spec.js` in the same change):
+- `?seed=<n>`; `?speed=<x>` climb speed; `?length=<px>` chapter height. The first critter
+  always sits on the middle vine (where he starts), and there are none in the first 420px.
+- `#chapters` holds `button[data-chapter="1..4"][data-found]`; `#board[data-lane]` 0..2,
+  `#hearts[data-hearts]` 0..3, `#flowers`.
+- `body[data-state]`: `menu`, `playing`, `chapter-complete`, `chapter-failed`.
+
+## Open question (2026-12-02): levels vs endless
+
+Night Sky, Dragon Nest and Vine Prince have finite levels/chapters with stars. Emoji Hunt (run),
+Snack Snake and Save the Dragon are survival games that go on until you lose. The owner noticed
+the mix; a proposal is pending, so don't change the survival games' structure without a decision.

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Vine Prince · Tiny Arcade</title>
+  <meta name="description" content="Climb the magic vines, dodge the critters, find the princess's lost things… and then the princess.">
+  <meta name="theme-color" content="#d8f3ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tiny Arcade">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/vine-prince/style.css">
+</head>
+<body data-state="menu">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+  <main id="board" aria-label="Magic vines" data-lane="1"><canvas id="vines"></canvas></main>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header id="hud" class="glass">
+    <div id="chapter" class="pill">Chapter 1</div>
+    <div id="hearts" class="hearts" data-hearts="3" aria-label="Hearts">❤️❤️❤️</div>
+    <div class="timer" aria-label="How far up"><div id="timebar"></div></div>
+    <div class="flowers">🌸<span id="flowers">0</span></div>
+    <button id="mute" class="icon-btn" type="button" aria-label="Sound on or off">🔊</button>
+  </header>
+
+  <section id="menu" class="screen">
+    <a class="back" href="/">← Arcade</a>
+    <div class="menu-inner">
+      <div class="logo" aria-hidden="true">🤴</div>
+      <h1 class="title"><span>Vine</span><span>Prince</span></h1>
+      <p class="tagline">Climb the magic vines. Dodge the critters.<br>Find her lost things… and then her 👑</p>
+      <div id="chapters" class="chapters"></div>
+      <p class="best how">Tap left or right of the prince to hop vines</p>
+    </div>
+  </section>
+
+  <section id="overlay" class="screen">
+    <div class="card glass">
+      <div id="ov-emoji" class="ov-emoji">🩰</div>
+      <h2 id="ov-title">Found her slippers!</h2>
+      <div id="stars" class="stars"></div>
+      <p id="ov-text"></p>
+      <button id="next" class="cta" type="button">Next chapter</button>
+      <button id="home" class="link" type="button">Back to the chapters</button>
+    </div>
+  </section>
+
+  <script type="module" src="/vine-prince/game.js"></script>
+</body>
+</html>

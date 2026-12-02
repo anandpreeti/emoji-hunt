@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Dragon Nest · Tiny Arcade</title>
+  <meta name="description" content="Eat villains, grow, lay eggs and hatch an army of baby dragons to guard the nest.">
+  <meta name="theme-color" content="#fff1d6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tiny Arcade">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/dragon-nest/style.css">
+</head>
+<body data-state="menu">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+  <main id="board" aria-label="Nest meadow"><canvas id="meadow"></canvas></main>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header id="hud" class="glass">
+    <div id="level" class="pill">Level 1</div>
+    <div id="nest" class="nest" data-hearts="3" aria-label="Nest hearts">🪺 ❤️❤️❤️</div>
+    <div class="army">🐣 <span id="babies">0</span>/<span id="goal">2</span></div>
+    <button id="mute" class="icon-btn" type="button" aria-label="Sound on or off">🔊</button>
+  </header>
+
+  <section id="menu" class="screen">
+    <a class="back" href="/">← Arcade</a>
+    <div class="menu-inner">
+      <canvas id="hero" width="240" height="180" aria-hidden="true"></canvas>
+      <h1 class="title"><span>Dragon</span><span>Nest</span></h1>
+      <p class="tagline">Eat villains, grow big, lay eggs.<br>Hatch a baby dragon army 🥚</p>
+      <div id="levels" class="levels"></div>
+      <p id="total" class="best"></p>
+    </div>
+  </section>
+
+  <section id="overlay" class="screen">
+    <div class="card glass">
+      <div id="ov-emoji" class="ov-emoji">🐣</div>
+      <h2 id="ov-title">Your army is ready!</h2>
+      <div id="stars" class="stars"></div>
+      <p id="ov-text"></p>
+      <button id="next" class="cta" type="button">Next level</button>
+      <button id="home" class="link" type="button">Back to the levels</button>
+    </div>
+  </section>
+
+  <script type="module" src="/dragon-nest/game.js"></script>
+</body>
+</html>

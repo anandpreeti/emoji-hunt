@@ -54,7 +54,30 @@ export const GAMES = [
     tile: 'linear-gradient(135deg, #c9b6ff, #ff9ccb)',
     progress() {
       const best = makeStore('dg.').read('best', 0);
-      return best ? `Best: ${best} villains` : 'The dragon needs you!';
+      return best ? `Best: ${best} points` : 'The dragon needs you!';
+    },
+  },
+  {
+    slug: 'dragon-nest',
+    name: 'Dragon Nest',
+    emoji: '🥚',
+    tagline: 'Eat villains, lay eggs, hatch a baby dragon army',
+    tile: 'linear-gradient(135deg, #ffd59e, #ff9ccb)',
+    progress() {
+      const stars = Object.values(makeStore('dn.').read('stars', {})).reduce((a, b) => a + b, 0);
+      return stars ? `★ ${stars} / 15` : '5 levels to hatch';
+    },
+  },
+  {
+    slug: 'vine-prince',
+    name: 'Vine Prince',
+    emoji: '🤴',
+    tagline: 'Climb the vines, dodge critters, find the princess',
+    tile: 'linear-gradient(180deg, #a8dcff, #c8f5d8 60%, #ffd1e6)',
+    progress() {
+      const found = makeStore('vp.').read('found', {});
+      const items = ['🩰', '📿', '💍', '👸'].filter((_, i) => found[i + 1]);
+      return items.length ? `Found ${items.join(' ')}` : '4 chapters to climb';
     },
   },
 ];

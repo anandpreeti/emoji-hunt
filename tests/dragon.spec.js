@@ -43,3 +43,19 @@ test('villains that get through hurt the dragon, and 5 hits make it faint', asyn
   await expect(page.locator('#health')).toHaveAttribute('data-health', '0');
   await expect(page.locator('#next')).toHaveText('Save it again');
 });
+
+test('the big 👹 villain needs 5 fireballs, and is worth 5 points', async ({ page }) => {
+  await page.goto('/dragon/?seed=1&boss=1');
+  await start(page);
+  const box = await page.locator('#board').boundingBox();
+  const target = { x: box.x + box.width - 12, y: box.y + box.height / 2 - 4 };
+  await page.waitForTimeout(1200);
+  await page.touchscreen.tap(target.x, target.y);
+  await page.waitForTimeout(700);
+  await expect(page.locator('#score')).toHaveText('0'); // one hit is not enough
+  for (let i = 0; i < 10 && (await page.locator('#score').textContent()) === '0'; i++) {
+    await page.touchscreen.tap(target.x, target.y);
+    await page.waitForTimeout(260);
+  }
+  await expect(page.locator('#score')).toHaveText('5', { timeout: 3000 });
+});

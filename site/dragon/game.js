@@ -7,9 +7,12 @@ import {
   createOverlay, replayClass, lockZoom, reducedMotion as reduced,
 } from '/shared/kit.js';
 import { mountGameMenu } from '/shared/games.js';
+import { drawDragon } from '/shared/dragon-art.js';
 
 const VILLAINS = ['👾', '👻', '🦇', '🦂'];
 const TOUGH = '😈'; // takes two hits, from wave 3
+const BOSS = '👹'; // takes five hits; one arrives at the start of every wave from wave 3
+const BOSS_HP = 5;
 const MAX_HEALTH = 5;
 const HEAL_EVERY = 15;
 const PER_WAVE = 10;
@@ -27,6 +30,7 @@ const muteBtn = $('#mute');
 const params = new URLSearchParams(location.search);
 const seedParam = params.get('seed');
 const speedMult = Math.max(0.1, Number(params.get('speed')) || 1); // tests: ?speed=6
+const firstIsBoss = params.get('boss') === '1'; // tests: the first villain is a boss
 
 let rand = Math.random;
 const pick = (arr, r = rand) => arr[Math.floor(r() * arr.length)];
@@ -35,6 +39,7 @@ const store = makeStore('dg.');
 const sound = createSound(store);
 const { tone, note } = sound;
 const sfx = {
+  puffHit: () => tone(note(14, 392), 0.07, 'triangle', 0.06),
   fire: () => { tone(300, 0.12, 'sawtooth', 0.03); tone(note(7, 392), 0.1, 'triangle', 0.05, 0.02); },
   pop: (n) => [0, 7].forEach((s, i) => tone(note(s + (n % 5) * 2), 0.14, 'triangle', 0.1, i * 0.05)),
   ouch: () => { tone(260, 0.18, 'square', 0.04); tone(180, 0.3, 'sine', 0.1, 0.06); },
@@ -52,6 +57,7 @@ let fireballs = [];
 let embers = [];
 let health = MAX_HEALTH;
 let score = 0;
+let chased = 0; // villains chased away (waves and healing count these; a boss is worth 5 points)
 let wave = 1;
 let spawnIn = 0;
 let firstSpawned = false;
@@ -80,156 +86,7 @@ function layout() {
   g.R = clamp(Math.min(r.width, r.height) * 0.12, 36, 60);
 }
 
-// ---------- the dragon (drawn facing right, mirrored when aiming left) ----------
-const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-const LILAC = hex('#c7b2ff');
-const ANGRY_RED = hex('#ff5a6e');
-const WING = hex('#ffc2e0');
-
-function ellipse(c2, x, y, rx, ry, rot = 0) { c2.beginPath(); c2.ellipse(x, y, rx, ry, rot, 0, 6.283); c2.fill(); }
-
-function drawDragon(c2, x, y, R, { angle = 0, t = 0, hurt = 0, open = false, fainted = false, flash = 0 }) {
-  const face = Math.cos(angle) < 0 ? -1 : 1;
-  const tilt = clamp(Math.sin(angle) * face, -0.6, 0.6) * 0.45; // head tips toward the aim
-  const skin = mix(LILAC, ANGRY_RED, clamp(hurt + flash * 0.6, 0, 1)); // redder as it gets hurt, flashes on a hit
-  const skinDark = mix(skin, [90, 60, 140], 0.18);
-  const belly = mix(hex('#fff0f7'), hex('#ffd0d6'), hurt);
-  const bob = reduced || fainted ? 0 : Math.sin(t * 2.4) * R * 0.04;
-  c2.save();
-  c2.translate(x, y + bob + (fainted ? R * 0.15 : 0));
-  c2.scale(face, 1);
-  if (fainted) c2.rotate(-0.25);
-
-  // tail with a heart tip
-  c2.strokeStyle = rgb(skinDark);
-  c2.lineWidth = R * 0.28;
-  c2.lineCap = 'round';
-  c2.beginPath();
-  c2.moveTo(-R * 0.6, R * 0.45);
-  const sway = reduced ? 0 : Math.sin(t * 3) * R * 0.12;
-  c2.quadraticCurveTo(-R * 1.45, R * 0.55, -R * 1.35, -R * 0.1 + sway);
-  c2.stroke();
-  c2.fillStyle = '#ff8cc0';
-  c2.save();
-  c2.translate(-R * 1.35, -R * 0.22 + sway);
-  c2.rotate(-0.3);
-  c2.beginPath();
-  const hs = R * 0.2;
-  c2.moveTo(0, hs * 0.9);
-  c2.bezierCurveTo(-hs * 1.4, -hs * 0.2, -hs * 0.5, -hs * 1.2, 0, -hs * 0.4);
-  c2.bezierCurveTo(hs * 0.5, -hs * 1.2, hs * 1.4, -hs * 0.2, 0, hs * 0.9);
-  c2.fill();
-  c2.restore();
-
-  // wings
-  const flap = reduced || fainted ? 0 : Math.sin(t * 7) * 0.28;
-  c2.fillStyle = rgb(WING);
-  for (const [ox, sc] of [[-R * 0.35, 1], [-R * 0.1, 0.85]]) {
-    c2.save();
-    c2.translate(ox, -R * 0.45);
-    c2.rotate(-0.7 + flap * sc);
-    c2.beginPath();
-    c2.moveTo(0, 0);
-    c2.quadraticCurveTo(-R * 0.2, -R * 1.0 * sc, -R * 0.85 * sc, -R * 0.7 * sc);
-    c2.quadraticCurveTo(-R * 0.6 * sc, -R * 0.35 * sc, -R * 0.75 * sc, -R * 0.05);
-    c2.quadraticCurveTo(-R * 0.35 * sc, -R * 0.1, 0, 0);
-    c2.fill();
-    c2.restore();
-  }
-
-  // feet + body + belly
-  c2.fillStyle = rgb(skinDark);
-  ellipse(c2, -R * 0.4, R * 0.88, R * 0.26, R * 0.16);
-  ellipse(c2, R * 0.3, R * 0.9, R * 0.26, R * 0.16);
-  c2.fillStyle = rgb(skin);
-  ellipse(c2, 0, R * 0.25, R * 0.82, R * 0.75);
-  c2.fillStyle = rgb(belly);
-  ellipse(c2, R * 0.15, R * 0.38, R * 0.48, R * 0.5);
-  c2.fillStyle = 'rgba(255,255,255,0.35)';
-  ellipse(c2, -R * 0.3, -R * 0.1, R * 0.22, R * 0.13, -0.6);
-
-  // head
-  c2.save();
-  c2.translate(R * 0.5, -R * 0.55);
-  c2.rotate(tilt);
-  // spikes along the back of the head
-  c2.fillStyle = '#ffd36e';
-  for (let i = 0; i < 3; i++) {
-    c2.beginPath();
-    const a = -2.2 - i * 0.45;
-    const bx = Math.cos(a) * R * 0.6;
-    const by = Math.sin(a) * R * 0.55;
-    c2.moveTo(bx - R * 0.1, by + R * 0.05);
-    c2.lineTo(bx * 1.35, by * 1.35);
-    c2.lineTo(bx + R * 0.1, by + R * 0.08);
-    c2.fill();
-  }
-  c2.fillStyle = rgb(skin);
-  ellipse(c2, 0, 0, R * 0.62, R * 0.56);
-  ellipse(c2, R * 0.45, R * 0.12, R * 0.38, R * 0.3); // snout
-  // horns
-  c2.fillStyle = '#ffe89a';
-  for (const hx of [-R * 0.2, R * 0.12]) {
-    c2.beginPath();
-    c2.moveTo(hx - R * 0.1, -R * 0.42);
-    c2.quadraticCurveTo(hx - R * 0.05, -R * 0.85, hx + R * 0.08, -R * 0.78);
-    c2.quadraticCurveTo(hx + R * 0.04, -R * 0.55, hx + R * 0.1, -R * 0.4);
-    c2.fill();
-  }
-  // nostrils
-  c2.fillStyle = rgb(skinDark);
-  ellipse(c2, R * 0.66, R * 0.02, R * 0.04, R * 0.03);
-  ellipse(c2, R * 0.52, R * 0.0, R * 0.04, R * 0.03);
-  // cheek
-  c2.fillStyle = `rgba(255,110,160,${0.45 + 0.35 * hurt})`;
-  ellipse(c2, R * 0.1, R * 0.25, R * 0.13, R * 0.08);
-  // eye
-  const ex = R * 0.08;
-  const ey = -R * 0.1;
-  if (fainted) {
-    c2.strokeStyle = '#2b2140';
-    c2.lineWidth = R * 0.06;
-    const e = R * 0.1;
-    c2.beginPath(); c2.moveTo(ex - e, ey - e); c2.lineTo(ex + e, ey + e); c2.moveTo(ex + e, ey - e); c2.lineTo(ex - e, ey + e); c2.stroke();
-  } else {
-    const blink = !reduced && (t % 3.7) < 0.12;
-    if (blink) {
-      c2.strokeStyle = '#2b2140';
-      c2.lineWidth = R * 0.05;
-      c2.beginPath(); c2.moveTo(ex - R * 0.12, ey); c2.quadraticCurveTo(ex, ey + R * 0.07, ex + R * 0.12, ey); c2.stroke();
-    } else {
-      c2.fillStyle = '#2b2140';
-      ellipse(c2, ex, ey, R * 0.15, R * 0.18);
-      c2.fillStyle = '#fff';
-      ellipse(c2, ex + R * 0.05, ey - R * 0.07, R * 0.06, R * 0.06);
-      ellipse(c2, ex - R * 0.05, ey + R * 0.06, R * 0.025, R * 0.025);
-    }
-    if (hurt > 0.5) { // worried brow + a sweat drop when badly hurt
-      c2.strokeStyle = '#2b2140';
-      c2.lineWidth = R * 0.04;
-      c2.beginPath(); c2.moveTo(ex - R * 0.14, ey - R * 0.3); c2.lineTo(ex + R * 0.12, ey - R * 0.24); c2.stroke();
-      c2.fillStyle = '#7fd0ff';
-      c2.beginPath();
-      c2.moveTo(-R * 0.38, -R * 0.3);
-      c2.quadraticCurveTo(-R * 0.48, -R * 0.12, -R * 0.38, -R * 0.08);
-      c2.quadraticCurveTo(-R * 0.28, -R * 0.12, -R * 0.38, -R * 0.3);
-      c2.fill();
-    }
-  }
-  // mouth
-  c2.fillStyle = '#b0436b';
-  if (open) ellipse(c2, R * 0.72, R * 0.28, R * 0.14, R * 0.1);
-  else {
-    c2.strokeStyle = '#6a3a5a';
-    c2.lineWidth = R * 0.04;
-    c2.beginPath(); c2.moveTo(R * 0.5, R * 0.3); c2.quadraticCurveTo(R * 0.62, R * 0.38, R * 0.74, R * 0.3); c2.stroke();
-  }
-  c2.restore(); // head
-
-  c2.restore();
-}
+// The dragon drawing lives in /shared/dragon-art.js (Dragon Nest uses it too).
 // Where the fire comes out, in board coordinates.
 function mouth() {
   const face = Math.cos(aim) < 0 ? -1 : 1;
@@ -253,6 +110,7 @@ function start() {
   embers = [];
   health = MAX_HEALTH;
   score = 0;
+  chased = 0;
   wave = 1;
   spawnIn = 0.8 / speedMult;
   firstSpawned = false;
@@ -266,24 +124,29 @@ function start() {
   setState('playing');
 }
 
-function spawn() {
+function spawn(boss = false) {
   // The first villain always comes straight from the right, so a new game is predictable.
   const angle = firstSpawned ? rand() * Math.PI * 2 : 0;
+  if (!firstSpawned && firstIsBoss) boss = true;
   firstSpawned = true;
   const ux = Math.cos(angle);
   const uy = Math.sin(angle);
   const toEdgeX = ux > 0 ? (g.w - g.cx) / ux : ux < 0 ? -g.cx / ux : Infinity;
   const toEdgeY = uy > 0 ? (g.h - g.cy) / uy : uy < 0 ? -g.cy / uy : Infinity;
   const dist = Math.min(toEdgeX, toEdgeY) + 22; // just outside the meadow's edge
-  const tough = wave >= 3 && rand() < 0.25;
+  const tough = !boss && wave >= 3 && rand() < 0.25;
+  const hp = boss ? BOSS_HP : tough ? 2 : 1;
   villains.push({
     x: g.cx + ux * dist,
     y: g.cy + uy * dist,
-    emoji: tough ? TOUGH : pick(VILLAINS),
-    hp: tough ? 2 : 1,
-    r: tough ? 22 : 17,
-    speed: (34 + wave * 6) * (tough ? 0.8 : 1) * (0.85 + rand() * 0.3) * speedMult,
-    wob: wave >= 2 ? 8 + wave * 3 : 0,
+    emoji: boss ? BOSS : tough ? TOUGH : pick(VILLAINS),
+    hp,
+    maxHp: hp,
+    boss,
+    points: boss ? 5 : 1,
+    r: boss ? 30 : tough ? 22 : 17,
+    speed: (34 + wave * 6) * (boss ? 0.5 : tough ? 0.8 : 1) * (0.85 + rand() * 0.3) * speedMult,
+    wob: boss ? 0 : wave >= 2 ? 8 + wave * 3 : 0,
     phase: rand() * 6.28,
     hitFlash: 0,
   });
@@ -302,24 +165,26 @@ function breatheAt(px, py) {
 }
 
 function defeat(v) {
-  score += 1;
+  score += v.points;
+  chased += 1;
   scoreEl.textContent = String(score);
   const r = boardEl.getBoundingClientRect();
-  fx.burst(r.left + v.x, r.top + v.y, 26);
-  floatText(r.left + v.x, r.top + v.y - 18, v.emoji === TOUGH ? '+1 💥' : '+1', 'good');
-  sfx.pop(score);
-  if (score % HEAL_EVERY === 0 && health < MAX_HEALTH) {
+  fx.burst(r.left + v.x, r.top + v.y, v.boss ? 70 : 26);
+  floatText(r.left + v.x, r.top + v.y - 18, v.boss ? 'Big one down! +5' : v.emoji === TOUGH ? '+1 💥' : '+1', v.boss ? 'good big' : 'good');
+  if (v.boss) sfx.wave(); else sfx.pop(score);
+  if (chased % HEAL_EVERY === 0 && health < MAX_HEALTH) {
     health += 1;
     renderHealth();
     floatText(r.left + g.cx, r.top + g.cy - g.R * 1.6, 'Feeling better 💗', 'good');
     sfx.heal();
   }
-  const newWave = 1 + Math.floor(score / PER_WAVE);
+  const newWave = 1 + Math.floor(chased / PER_WAVE);
   if (newWave > wave) {
     wave = newWave;
     waveEl.textContent = `Wave ${wave}`;
-    floatText(innerWidth / 2, innerHeight * 0.35, `Wave ${wave}!`, 'good big');
+    floatText(innerWidth / 2, innerHeight * 0.35, wave >= 3 ? `Wave ${wave}! A big one is coming 👹` : `Wave ${wave}!`, 'good big');
     sfx.wave();
+    if (wave >= 3) spawn(true);
   }
 }
 
@@ -389,6 +254,7 @@ function update(dt, t) {
         v.hp -= 1;
         v.hitFlash = 1;
         if (v.hp <= 0) { v.gone = true; defeat(v); }
+        else if (v.boss) { const r = boardEl.getBoundingClientRect(); fx.burst(r.left + v.x, r.top + v.y, 10); sfx.puffHit(); }
       }
     }
     if (f.x < -40 || f.y < -40 || f.x > g.w + 40 || f.y > g.h + 40) f.gone = true;
@@ -429,6 +295,16 @@ function draw(t, dt) {
     ctx.fillText(v.emoji, 0, 0);
     ctx.globalAlpha = 1;
     ctx.restore();
+    if (v.boss) { // five little health dots above the big one
+      for (let k = 0; k < v.maxHp; k++) {
+        const dx = v.x + (k - (v.maxHp - 1) / 2) * 11;
+        const dy = v.y - v.r - 12;
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath(); ctx.arc(dx, dy, 5, 0, 6.283); ctx.fill();
+        ctx.fillStyle = k < v.hp ? '#ff5a8a' : 'rgba(43,33,64,0.15)';
+        ctx.beginPath(); ctx.arc(dx, dy, 3.6, 0, 6.283); ctx.fill();
+      }
+    }
   }
 
   // embers + fireballs

@@ -1,7 +1,7 @@
 // Tiny Arcade home page + the in-game 🎮 Games menu.
 import { test, expect } from '@playwright/test';
 
-const GAMES = ['emoji-hunt', 'night-sky', 'snack-snake', 'dragon'];
+const GAMES = ['emoji-hunt', 'night-sky', 'snack-snake', 'dragon', 'dragon-nest', 'vine-prince'];
 
 test('home lists every game and each one opens', async ({ page }) => {
   const errors = [];
@@ -21,7 +21,7 @@ test('home lists every game and each one opens', async ({ page }) => {
 });
 
 test('every game has a 🎮 Games menu that switches games', async ({ page }) => {
-  for (const [from, to] of [['emoji-hunt', 'night-sky'], ['night-sky', 'snack-snake'], ['snack-snake', 'dragon'], ['dragon', 'emoji-hunt']]) {
+  for (const [from, to] of [['emoji-hunt', 'night-sky'], ['night-sky', 'snack-snake'], ['snack-snake', 'dragon'], ['dragon', 'dragon-nest'], ['dragon-nest', 'vine-prince'], ['vine-prince', 'emoji-hunt']]) {
     await page.goto(`/${from}/`);
     await page.locator('#games-btn').tap();
     await expect(page.locator('#games-sheet')).toHaveClass(/open/);

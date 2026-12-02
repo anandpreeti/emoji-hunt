@@ -1,0 +1,46 @@
+/* Vine Prince: only what is unique to this game. The shared look is /shared/base.css. */
+
+body { touch-action: none; } /* taps and swipes hop vines instead of scrolling */
+.bg { background: linear-gradient(180deg, #cfe9ff 0%, #e6dcff 45%, #ffe0ef 80%, #fff1d6 100%); background-size: 100% 100%; animation: none; }
+.b1 { background: #ffffff; opacity: .55; } .b2 { background: #ffd1e6; } .b3 { background: #c8f5d8; }
+
+#board { bottom: calc(var(--safe-b) + 14px); }
+#vines { position: absolute; inset: 0; width: 100%; height: 100%; }
+#board.ouch { animation: shake .4s; }
+
+.pill { background: linear-gradient(135deg, #5fcf8f, #5fb8ff); box-shadow: 0 4px 12px rgba(95, 207, 143, .45); }
+.hearts { flex: none; font-size: 14px; letter-spacing: -2px; }
+.hearts.hurt { animation: shake .5s; }
+#timebar { background: linear-gradient(90deg, #7cf0b0, #ffd36e, #ff9ccb); transform: scaleX(0); }
+.flowers { flex: none; font-weight: 900; font-size: 15px; font-variant-numeric: tabular-nums; }
+
+/* ---------- menu ---------- */
+.logo { font-size: 72px; animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 12px 14px rgba(70, 30, 110, .25)); }
+.title { margin: 2px 0 10px; font-size: 62px; line-height: .92; font-weight: 900; letter-spacing: -.02em; }
+.title span {
+  display: block;
+  background: linear-gradient(135deg, #3fbf7f, #5fb8ff 50%, #ff7fb8);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 rgba(255, 255, 255, .9)) drop-shadow(0 10px 18px rgba(63, 191, 127, .3));
+}
+.tagline { margin: 0 0 20px; font-size: 17px; font-weight: 600; opacity: .7; line-height: 1.4; }
+.how { font-size: 14px; }
+
+.chapters { display: grid; grid-template-columns: repeat(4, 74px); gap: 10px; justify-content: center; }
+.chap {
+  height: 92px; border: 0; border-radius: 22px; padding: 6px 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: rgba(255, 255, 255, .68); box-shadow: 0 6px 14px rgba(70, 30, 110, .14);
+  transition: transform .12s;
+}
+.chap:active { transform: scale(.92); }
+.chap .item { font-size: 34px; line-height: 1; }
+.chap[data-found="false"] .item { filter: grayscale(1) opacity(.45); }
+.chap b { font-size: 12px; font-weight: 800; opacity: .6; }
+.chap small { font-size: 11px; color: var(--gold); letter-spacing: -1px; text-shadow: 0 1px 0 rgba(120, 80, 0, .25); }
+.chap small .off { color: rgba(43, 33, 64, .2); text-shadow: none; }
+.chap.next { background: linear-gradient(135deg, #c8f5d8, #ffd1e6); animation: breathe-soft 1.6s ease-in-out infinite; }
+.chap:disabled { opacity: .5; }
+@keyframes breathe-soft { 50% { transform: scale(1.06); } }
+
+@media (prefers-reduced-motion: reduce) { .logo, .chap.next { animation: none; } }
