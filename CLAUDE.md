@@ -74,8 +74,8 @@ Deploys happen on Vercel automatically on every push to `main` (live: emoji-hunt
 
 Players never need to know URLs: the home page lists every game, and each game's start screen
 has "← Arcade" (top left) and "🎮 Games" (top right, a sheet to jump to any other game).
-Both show the games **two per row** in the order of `GAMES`, with **Snack Snake and Vine Prince
-first** (owner decision 2026-12-03); the sheet scrolls when it's long.
+Both show the games **two per row** in the order of `GAMES`, with **Snack Snake and Penguin Slide
+on the first row, then Vine Prince** (owner decision 2026-12-03); the sheet scrolls when it's long.
 
 ## Shared design rules (every game)
 

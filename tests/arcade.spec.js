@@ -1,8 +1,8 @@
 // Tiny Arcade home page + the in-game 🎮 Games menu. GAMES = the order of site/shared/games.js.
 import { test, expect } from '@playwright/test';
 
-const GAMES = ['snack-snake', 'vine-prince', 'emoji-hunt', 'night-sky', 'dragon', 'dragon-nest',
-  'cake-stack', 'kitty-cafe', 'penguin-slide', 'bubble-bath', 'garden-friends'];
+const GAMES = ['snack-snake', 'penguin-slide', 'vine-prince', 'emoji-hunt', 'night-sky', 'dragon',
+  'dragon-nest', 'cake-stack', 'kitty-cafe', 'bubble-bath', 'garden-friends'];
 
 test('home lists every game and each one opens', async ({ page }) => {
   test.setTimeout(60_000);

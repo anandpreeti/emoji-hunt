@@ -1,6 +1,6 @@
 // The list of games in Tiny Arcade. The home page cards and the in-game 🎮 Games menu are
 // both built from this list (in this order, two per row), so adding a game here puts it
-// everywhere. Owner decision 2026-12-03: Snack Snake and Vine Prince lead the first row.
+// everywhere. Owner decision 2026-12-03: Snack Snake + Penguin Slide on the first row, Vine Prince next.
 import { makeStore } from '/shared/kit.js';
 
 const todayKey = () => {
@@ -18,6 +18,17 @@ export const GAMES = [
     progress() {
       const best = makeStore('ss.').read('best', 0);
       return best ? `Best: ${best} points` : 'How long can it grow?';
+    },
+  },
+  {
+    slug: 'penguin-slide',
+    name: 'Penguin Slide',
+    emoji: '🐧',
+    tagline: 'Hop over snowballs, catch fish, slide home',
+    tile: 'linear-gradient(135deg, #a8e2ff, #c9b6ff 55%, #ffc2de)',
+    progress() {
+      const stars = Object.values(makeStore('ps.').read('stars', {})).reduce((a, b) => a + b, 0);
+      return stars ? `★ ${stars} / 15` : '5 slopes to slide';
     },
   },
   {
@@ -101,17 +112,6 @@ export const GAMES = [
     progress() {
       const stars = Object.values(makeStore('kc.').read('stars', {})).reduce((a, b) => a + b, 0);
       return stars ? `★ ${stars} / 15` : '5 levels of happy cats';
-    },
-  },
-  {
-    slug: 'penguin-slide',
-    name: 'Penguin Slide',
-    emoji: '🐧',
-    tagline: 'Hop over snowballs, catch fish, slide home',
-    tile: 'linear-gradient(135deg, #a8e2ff, #c9b6ff 55%, #ffc2de)',
-    progress() {
-      const stars = Object.values(makeStore('ps.').read('stars', {})).reduce((a, b) => a + b, 0);
-      return stars ? `★ ${stars} / 15` : '5 slopes to slide';
     },
   },
   {
