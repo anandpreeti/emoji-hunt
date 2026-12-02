@@ -35,6 +35,7 @@ site/                      ← deployed as is (Vercel outputDirectory)
   emoji-hunt/              ← index.html, style.css (game-only), game.js
   night-sky/               ← index.html, style.css (game-only), game.js
   snack-snake/             ← index.html, style.css (game-only), game.js
+  dragon/                  ← index.html, style.css (game-only), game.js
 tests/                     ← one spec per game + arcade.spec.js (home page)
 tools/make-icons.js        ← `npm run icons` renders site/icons/ (Apple emoji on macOS)
 playwright.config.js       ← iPhone 14 screen + touch, in Chromium (WebKit crashes on this macOS)
@@ -58,7 +59,7 @@ Deploys happen on Vercel automatically on every push to `main` (live: emoji-hunt
    markup (`#board`, `#fx`, `#hud`, `#tray`/`#targets`, `#menu` with an `a.back` to `/`, and
    `#overlay` with `#ov-emoji #ov-title #stars #ov-text #next #home`).
 2. Give it its own save prefix: `makeStore('<xx>.')`. Taken: `eh.` (Emoji Hunt), `ns.` (Night
-   Sky), `ss.` (Snack Snake).
+   Sky), `ss.` (Snack Snake), `dg.` (Save the Dragon).
 3. Add an entry to `GAMES` in `site/shared/games.js` (this puts it on the home page and in every
    game's 🎮 Games menu), call `mountGameMenu('<slug>')` in the game, and add the slug to `GAMES`
    in `tests/arcade.spec.js`.
@@ -140,6 +141,9 @@ checkered garden, 15 columns wide, filling the screen below the HUD (no tray, no
   and disappears after 6 seconds. It speeds up with every snack (150 ms per step, down to 70).
 - Bonking a wall or its own tail ends the game (😵 eyes). A U-turn straight back is ignored.
   Best score is saved.
+- **Shimmery and sparkly from the start** (owner request): a candy-rainbow ripple (pink, lilac,
+  sky, mint, lemon) runs down the body, with a soft glow, glints, pastel sparkles and glitter
+  behind the tail.
 - **The longer it grows, the more golden and sparkly it gets** (owner request): colour blends
   towards a shimmering gold from length 4 to 26, with a golden glow and twinkling sparkles.
   Milestones at length 12 "Shiny! ✨", 20 "Golden! 🌟", 27 "Royal snake! 👑"; fully golden
@@ -154,3 +158,25 @@ Test contract (keep stable; update `tests/snack-snake.spec.js` in the same chang
   the touched cell, and `#board[data-cell|data-ox|data-oy]` give the grid geometry so tests can
   turn a cell into a screen point.
 - `body[data-state]`: `menu`, `playing`, `game-over`. `#next` = Play again, `#home` = menu.
+
+## Game: Save the Dragon (`/dragon/`, saves `dg.`)
+
+A chubby pastel-lilac dragon, drawn on canvas (not the 🐉 emoji): flapping pink wings, golden
+horns, big shiny eyes, blush, a heart-tipped tail. It sits in the middle of the meadow; tiny
+villains (👾 👻 🦇 🦂, and 😈 from wave 3, which takes two hits) creep in from every edge.
+
+- **Tap where a villain is** and the dragon turns its head that way and breathes a fireball
+  (hold and drag to keep breathing; one fireball per 0.22s).
+- A villain that reaches the dragon = a hit: −1 💗 (of 5), "Ouch!", shake. **It turns redder with
+  every hit** (owner request) and looks worried (brow + sweat drop) when badly hurt. 0 💗 = it
+  faints (game over). Every 15 villains chased away heals 1 💗.
+- Waves: a new wave every 10 villains; villains get faster, come more often and zig-zag.
+- Best score (villains chased away) is saved.
+- Owner idea, not built (2026-12-02): eating villains, growing, laying eggs, an army of dragons.
+  Recommended as a separate, calmer game instead of adding it here.
+
+Test contract (keep stable; update `tests/dragon.spec.js` in the same change):
+- `?seed=<n>` deterministic villains; `?speed=<x>` multiplies villain speed and spawn rate.
+- The first villain always comes straight from the right, 0.8s after the start.
+- `#health[data-health]` 0..5, `#score`, `#wave` = `Wave <n>`.
+- `body[data-state]`: `menu`, `playing`, `game-over`. `#next` = Save it again, `#home` = menu.

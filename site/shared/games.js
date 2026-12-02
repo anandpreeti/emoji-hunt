@@ -43,7 +43,18 @@ export const GAMES = [
     tile: 'linear-gradient(135deg, #7cf0b0, #5fd3ff)',
     progress() {
       const best = makeStore('ss.').read('best', 0);
-      return best ? `Best: ${best} snacks` : 'How long can it grow?';
+      return best ? `Best: ${best} points` : 'How long can it grow?';
+    },
+  },
+  {
+    slug: 'dragon',
+    name: 'Save the Dragon',
+    emoji: '🐲',
+    tagline: 'Tap the tiny villains to breathe fire at them',
+    tile: 'linear-gradient(135deg, #c9b6ff, #ff9ccb)',
+    progress() {
+      const best = makeStore('dg.').read('best', 0);
+      return best ? `Best: ${best} villains` : 'The dragon needs you!';
     },
   },
 ];

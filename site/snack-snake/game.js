@@ -231,10 +231,14 @@ function showMenu() { renderBest(); setState('menu'); }
 
 // ---------- drawing ----------
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const MINT = hex('#6ee8a8');
-const SKY = hex('#5fc8ff');
 const GOLD_A = hex('#ffd24d');
 const GOLD_B = hex('#fff0a0');
+const PEARL = ['#ff8cc8', '#b79bff', '#62cfff', '#5ee8a6', '#ffd36e'].map(hex); // candy rainbow shimmer
+const pearlAt = (phase) => { // phase 0..1 around the rainbow
+  const f = ((phase % 1) + 1) % 1 * PEARL.length;
+  const i = Math.floor(f);
+  return mix(PEARL[i], PEARL[(i + 1) % PEARL.length], f - i);
+};
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
@@ -319,14 +323,15 @@ function draw(t, k, dt) {
   };
   const pts = Array.from({ length: n }, (_, i) => pos(i));
 
-  if (gold > 0.05) { // golden halo along the body
+  { // soft glow along the body: pearly pink-white at first, golden as it grows
+    const halo = mix(hex('#ffd6ec'), hex('#ffd25a'), gold);
     ctx.save();
-    ctx.strokeStyle = `rgba(255,215,90,${0.45 * gold})`;
+    ctx.strokeStyle = rgb(halo, 0.3 + 0.2 * gold);
     ctx.lineWidth = c * (0.95 + 0.25 * gold);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = 'rgba(255,200,60,0.9)';
-    ctx.shadowBlur = 16 * gold;
+    ctx.shadowColor = rgb(halo, 0.9);
+    ctx.shadowBlur = 10 + 8 * gold;
     ctx.beginPath();
     pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     ctx.stroke();
@@ -334,7 +339,8 @@ function draw(t, k, dt) {
   }
 
   const colorAt = (i) => {
-    const base = mix(MINT, SKY, i / Math.max(1, n - 1));
+    const wave = reduced ? i * 0.12 : t * 0.6 - i * 0.12;
+    const base = pearlAt(wave); // candy-rainbow ripple down the body
     const shimmer = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 6 - i * 0.6);
     return mix(base, mix(GOLD_A, GOLD_B, shimmer), gold);
   };
@@ -349,8 +355,9 @@ function draw(t, k, dt) {
     }
     ctx.fillStyle = rgb(col);
     ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
     ctx.beginPath(); ctx.ellipse(p.x - rad * 0.3, p.y - rad * 0.35, rad * 0.35, rad * 0.22, -0.5, 0, 6.283); ctx.fill();
+    if (!reduced && Math.sin(t * 3 + i * 1.7) > 0.96) { ctx.fillStyle = '#fff'; star(p.x + rad * 0.25, p.y - rad * 0.2, rad * 0.35, t); } // glint
   }
 
   // head: face looking where it goes
@@ -413,17 +420,24 @@ function draw(t, k, dt) {
     ctx.fillText('👑', h.x, h.y - c * 0.62 + (reduced ? 0 : Math.sin(t * 4) * 1.5));
   }
 
-  // golden sparkles twinkling off the body
-  if (!reduced && gold > 0.15 && !dead) {
-    sparkleAcc += dt * gold * 16;
+  // sparkles twinkling off the body: pastel at first, more and more golden as it grows
+  if (!reduced && !dead) {
+    sparkleAcc += dt * (9 + gold * 16);
     while (sparkleAcc >= 1) {
       sparkleAcc -= 1;
       const p = pts[Math.floor(Math.random() * n)];
       const life = 0.5 + Math.random() * 0.6;
       sparkles.push({
         x: p.x + (Math.random() - 0.5) * c, y: p.y + (Math.random() - 0.5) * c,
-        life, max: life, s: c * (0.08 + Math.random() * 0.12), rot: Math.random() * 6.28,
-        col: Math.random() < 0.6 ? '#fff6c2' : '#ffd24d',
+        life, max: life, s: c * (0.1 + Math.random() * 0.16), rot: Math.random() * 6.28,
+        col: Math.random() < gold ? (Math.random() < 0.6 ? '#fff6c2' : '#ffd24d') : rgb(pearlAt(Math.random())),
+      });
+    }
+    if (body.dataset.state === 'playing' && Math.random() < dt * 10) { // glitter left behind the tail
+      const tail = pts[n - 1];
+      sparkles.push({
+        x: tail.x + (Math.random() - 0.5) * c * 0.5, y: tail.y + (Math.random() - 0.5) * c * 0.5,
+        life: 0.9, max: 0.9, s: c * 0.07, rot: Math.random() * 6.28, col: '#ffffff',
       });
     }
   }
