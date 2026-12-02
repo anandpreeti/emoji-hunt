@@ -1,0 +1,18 @@
+{
+  "name": "emoji-hunt",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A tiny, pretty find-the-emoji game for iPhone, deployed on Vercel.",
+  "type": "module",
+  "scripts": {
+    "dev": "serve site -l 5173",
+    "test": "playwright test",
+    "icons": "node tools/make-icons.js",
+    "deploy:preview": "vercel",
+    "deploy": "vercel --prod"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "serve": "^14.2.4"
+  }
+}
