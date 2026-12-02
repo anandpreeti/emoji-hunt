@@ -103,6 +103,11 @@ body[data-state="menu"] #board { opacity: 0; pointer-events: none; }
 #hud.low .timer { animation: throb .5s ease-in-out infinite alternate; }
 #hud.low #timebar { background: linear-gradient(90deg, #ff5f6d, #ff9a5f); }
 @keyframes throb { to { transform: scaleY(1.5); } }
+.lives { flex: none; font-size: 15px; letter-spacing: -3px; }
+.lives.hurt { animation: shake .5s; }
+.clock { flex: 1; text-align: center; font-weight: 900; font-size: 22px; font-variant-numeric: tabular-nums; }
+body[data-mode="run"] .clock { display: none; }
+body[data-mode="daily"] .timer, body[data-mode="daily"] .lives, body[data-mode="daily"] #hint { display: none; }
 .icon-btn {
   flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; font-size: 20px;
   background: rgba(255, 255, 255, .6); box-shadow: 0 3px 8px rgba(70, 30, 110, .12);
@@ -162,6 +167,7 @@ body[data-state="menu"] #tray { transform: translateY(calc(100% + var(--safe-b) 
 }
 .float.good { color: #12a866; }
 .float.bad { color: #ff3f6c; }
+.float.big { font-size: 34px; animation-duration: 1.2s; }
 @keyframes rise {
   0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); }
   20% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
@@ -211,14 +217,18 @@ body:not([data-state="menu"]) #menu { opacity: 0; transform: scale(1.08); pointe
   opacity: 0; pointer-events: none; transition: opacity .35s;
 }
 body[data-state="level-complete"] #overlay { opacity: 1; pointer-events: auto; transition-delay: .55s; }
-body[data-state="game-over"] #overlay { opacity: 1; pointer-events: auto; transition-delay: 1.4s; }
+body[data-state="daily-done"] #overlay { opacity: 1; pointer-events: auto; transition-delay: .55s; }
+body[data-state="level-failed"] #overlay,
+body[data-state="run-over"] #overlay { opacity: 1; pointer-events: auto; transition-delay: 1.4s; }
 .card {
   width: min(86vw, 340px); padding: 26px 22px 16px; border-radius: 34px; text-align: center;
   background: rgba(255, 255, 255, .75);
   transform: scale(.7) translateY(30px); transition: transform .5s cubic-bezier(.3, 1.6, .5, 1);
   transition-delay: inherit;
 }
-body[data-state="level-complete"] .card, body[data-state="game-over"] .card { transform: none; }
+body[data-state="level-complete"] .card, body[data-state="level-failed"] .card,
+body[data-state="run-over"] .card, body[data-state="daily-done"] .card { transform: none; }
+.squares { font-size: 30px; letter-spacing: 4px; }
 .ov-emoji { font-size: 64px; line-height: 1; animation: bob 2s ease-in-out infinite; }
 .card h2 { margin: 10px 0 6px; font-size: 28px; font-weight: 900; }
 .card p { margin: 6px 0 18px; font-weight: 600; opacity: .7; }

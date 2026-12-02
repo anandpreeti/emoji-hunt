@@ -5,6 +5,19 @@ The screen is full of drifting emojis on a soft gradient. A bar at the bottom sh
 3 target emojis. Tap each target to find it. Each level adds more emojis and more
 look-alikes. Built to be shared as a Vercel link and added to the iPhone Home Screen.
 
+## Game rules
+
+- **Run (Play):** levels 1, 2, 3, … with 3 hearts. Time running out costs a heart and the
+  level is retried. Every 5th level cleared gives a heart back (max 3). 0 hearts = run over;
+  the best level cleared is the score to beat. A wrong tap costs 2s; two finds within 3s
+  give +2s. One 💡 hint per level. Difficulty keeps rising until about level 18.
+- **📅 Daily challenge:** 5 rounds (difficulty of levels 4, 6, 8, 10, 12), the same for
+  everyone on a given local date (seeded by day number, day 1 = 2026-12-01). A stopwatch
+  runs; a wrong tap adds 3s; no hints. One official try per day, so after it the button
+  shows the result. Share sends coloured squares per round (🟩 <7s, 🟨 <14s, 🟥 slower).
+- The owner decided (2026-12-02): no endless mode without lives, keep the full emoji set,
+  keep the light pastel theme (no dark theme).
+
 **This is a personal project.** It has nothing to do with Event Logic / Threadcode.
 Never use a work email for git here. The repo's git identity is set locally
 (`git config user.email`) to the owner's personal email.
@@ -47,13 +60,21 @@ First-time setup: `npm install && npx playwright install chromium`, then `npx ve
 The tests depend on these DOM hooks, and so can other tools. If you change one,
 update `tests/smoke.spec.js` in the same change.
 
-- `?seed=<n>` in the URL makes the board layout and targets deterministic.
+- `?seed=<n>` in the URL makes the board layout and targets deterministic (it also
+  replaces the day number in the daily challenge).
+- `?time=<seconds>` overrides the run's time per level (tests use `?time=1`).
 - `#board` holds every tappable emoji as a `<button data-emoji="🍩">`. A tap registers on
   `pointerdown`, not `click`, so it feels instant and the tests can tap moving targets.
 - `#targets` holds the 3 targets as `[data-target="🍩"]` with `data-found="false|true"`.
-- `document.body.dataset.state` is one of `menu`, `playing`, `level-complete` or `game-over` (time ran out).
-- `#start` is the button on the menu screen that starts level 1.
-- `#level` shows the current level number as text.
+- `document.body.dataset.state` is one of `menu`, `playing`, `level-complete`,
+  `level-failed` (time ran out, a heart lost), `run-over` (no hearts left),
+  `round-complete` (daily, between rounds) or `daily-done`.
+- `document.body.dataset.mode` is `run` or `daily`.
+- `#start` starts a new run at level 1, and `#daily` starts (or shows) today's challenge.
+- `#level` shows `Level <n>` or `Daily <round>/5`.
+- `#lives` has `data-lives="0..3"`.
+- `#next` is the overlay's main button (Next level / Try again / Play again / Share), and
+  `#home` goes back to the menu.
 
 ## Design rules (the UI must be hard to look away from)
 

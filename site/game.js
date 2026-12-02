@@ -183,23 +183,55 @@ function flyTo(x, y, emoji, slot) {
 }
 
 // ---------- game ----------
+// Two modes:
+//  run   — endless levels, 3 lives. Time running out costs a life; 0 lives = run over.
+//  daily — the same 5 rounds for everyone today, stopwatch, one official try per day.
+const livesEl = $('#lives');
+const clockEl = $('#clock');
+const params = new URLSearchParams(location.search);
+const timeOverride = params.get('time') ? Number(params.get('time')) : null; // tests: ?time=1
+const MAX_LIVES = 3;
+const DAILY_ROUNDS = 5;
+
 const game = {
   level: 1, items: [], targets: [], found: 0,
   timeLeft: 0, timeTotal: 0, lastFind: 0, lastSecond: null,
   hintUsed: false, w: 0, h: 0, size: 40, hit: 48,
 };
+const run = { lives: MAX_LIVES, stars: 0 };
+const daily = { round: 1, elapsed: 0, roundStart: 0, misses: 0, splits: [] };
 const byEl = new Map();
+let mode = 'run';
 let nextAction = null;
 
 function config(level) {
   return {
-    count: Math.min(16 + level * 5, 84),
-    time: Math.max(22, 36 - level),
-    speed: Math.min(10 + level * 3, 44) * (reduced ? 0.2 : 1),
-    lookalike: Math.min(0.15 + level * 0.08, 0.75),
+    count: Math.min(16 + level * 5, 96),
+    time: timeOverride ?? Math.max(18, 36 - level),
+    speed: Math.min(10 + level * 3, 50) * (reduced ? 0.2 : 1),
+    lookalike: Math.min(0.15 + level * 0.07, 0.8),
   };
 }
 const setState = (s) => { body.dataset.state = s; };
+const setMode = (m) => { mode = m; body.dataset.mode = m; };
+
+// ---------- the day ----------
+function today() {
+  const d = new Date();
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const number = Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 1)) / 864e5) + 1;
+  return { key, number };
+}
+function untilTomorrow() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const mins = Math.ceil((next - now) / 60000);
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
+function todaysResult() {
+  const r = store.read('daily', null);
+  return r && r.key === today().key ? r : null;
+}
 
 function measure() {
   const r = boardEl.getBoundingClientRect();
@@ -222,12 +254,10 @@ function place(placed) {
   return best;
 }
 
-function startLevel(level) {
+// Builds a board for a difficulty level using the current `rand`.
+function buildBoard(level) {
   audio();
-  game.level = level;
-  rand = seedParam !== null ? mulberry32(Number(seedParam) * 9973 + level) : Math.random;
   const cfg = config(level);
-
   boardEl.replaceChildren();
   targetsEl.replaceChildren();
   byEl.clear();
@@ -286,13 +316,150 @@ function startLevel(level) {
   game.timeTotal = game.timeLeft = cfg.time;
   game.lastFind = performance.now();
   game.lastSecond = null;
-  game.hintUsed = false;
-  hintBtn.disabled = false;
   hud.classList.remove('low');
-  levelEl.textContent = `Level ${level}`;
   setState('playing');
 }
 
+// ---------- run mode ----------
+function renderLives(hurt = false) {
+  livesEl.dataset.lives = String(run.lives);
+  livesEl.textContent = '❤️'.repeat(run.lives) + '🤍'.repeat(MAX_LIVES - run.lives);
+  if (hurt) { livesEl.classList.remove('hurt'); void livesEl.offsetWidth; livesEl.classList.add('hurt'); }
+}
+function startRun() {
+  setMode('run');
+  run.lives = MAX_LIVES;
+  run.stars = 0;
+  renderLives();
+  startLevel(1);
+}
+function startLevel(level) {
+  game.level = level;
+  rand = seedParam !== null ? mulberry32(Number(seedParam) * 9973 + level) : Math.random;
+  game.hintUsed = false;
+  hintBtn.disabled = false;
+  levelEl.textContent = `Level ${level}`;
+  buildBoard(level);
+}
+
+function levelComplete() {
+  const level = game.level;
+  const frac = game.timeLeft / game.timeTotal;
+  const stars = frac > 0.55 ? 3 : frac > 0.25 ? 2 : 1;
+  run.stars += stars;
+  const starMap = store.read('stars', {});
+  if (stars > (starMap[level] || 0)) { starMap[level] = stars; store.write('stars', starMap); }
+  if (level > store.read('bestRun', 0)) store.write('bestRun', level);
+  let bonus = '';
+  if (level % 5 === 0 && run.lives < MAX_LIVES) { run.lives += 1; renderLives(); bonus = ' · ❤️ +1'; }
+
+  setState('level-complete');
+  sfx.win();
+  setTimeout(() => shower(), 350);
+  showOverlay({
+    emoji: stars === 3 ? '🤩' : stars === 2 ? '🎉' : '😅',
+    title: `Level ${level} done!`,
+    stars,
+    text: `${game.timeLeft.toFixed(1)}s left${bonus}`,
+    button: 'Next level',
+    action: () => startLevel(level + 1),
+  });
+}
+
+function timeUp() {
+  game.timeLeft = 0;
+  for (const it of game.items) if (game.targets.includes(it.emoji)) it.el.classList.add('reveal');
+  run.lives -= 1;
+  renderLives(true);
+  sfx.lose();
+  const level = game.level;
+  if (run.lives > 0) {
+    setState('level-failed');
+    showOverlay({
+      emoji: '⏰',
+      title: "Time's up!",
+      text: run.lives === 1 ? 'Last heart left. Careful!' : `You lost a heart. ${run.lives} left.`,
+      button: 'Try again',
+      action: () => startLevel(level),
+    });
+    return;
+  }
+  const cleared = level - 1;
+  const prevBest = store.read('bestRun', 0);
+  setState('run-over');
+  showOverlay({
+    emoji: '💔',
+    title: 'Game over',
+    text: `You cleared ${cleared} level${cleared === 1 ? '' : 's'} · ★ ${run.stars}`
+      + (cleared > 0 && cleared >= prevBest ? ' · new best!' : prevBest ? ` · best ${prevBest}` : ''),
+    button: 'Play again',
+    action: startRun,
+  });
+}
+
+// ---------- daily mode ----------
+function startDaily() {
+  const done = todaysResult();
+  if (done) { showDailyResult(done); return; }
+  setMode('daily');
+  daily.round = 1;
+  daily.elapsed = 0;
+  daily.misses = 0;
+  daily.splits = [];
+  startDailyRound(1);
+}
+function startDailyRound(round) {
+  daily.round = round;
+  daily.roundStart = daily.elapsed;
+  const seed = seedParam !== null ? Number(seedParam) : today().number;
+  rand = mulberry32(seed * 7919 + round);
+  levelEl.textContent = `Daily ${round}/${DAILY_ROUNDS}`;
+  buildBoard(2 + round * 2); // rounds play like levels 4, 6, 8, 10, 12
+}
+function dailyRoundComplete() {
+  daily.splits.push(daily.elapsed - daily.roundStart);
+  sfx.win();
+  if (daily.round >= DAILY_ROUNDS) {
+    const { key, number } = today();
+    const result = { key, number, time: daily.elapsed, misses: daily.misses, splits: daily.splits };
+    if (!todaysResult()) store.write('daily', result);
+    setTimeout(() => shower(), 350);
+    showDailyResult(result);
+    return;
+  }
+  setState('round-complete');
+  burst(innerWidth / 2, innerHeight / 2, 40);
+  floatText(innerWidth / 2, innerHeight / 2, `Round ${daily.round + 1} of ${DAILY_ROUNDS}`, 'good big');
+  const next = daily.round + 1;
+  setTimeout(() => { if (body.dataset.state === 'round-complete') startDailyRound(next); }, 1100);
+}
+const square = (t) => (t < 7 ? '🟩' : t < 14 ? '🟨' : '🟥');
+function shareText(r) {
+  return `Emoji Hunt · Daily #${r.number} 🔍\n⏱ ${r.time.toFixed(1)}s · ${r.misses} miss${r.misses === 1 ? '' : 'es'}\n`
+    + `${r.splits.map(square).join('')}\n${location.origin}`;
+}
+async function share(r) {
+  const text = shareText(r);
+  try {
+    if (navigator.share) { await navigator.share({ text }); return; }
+    await navigator.clipboard.writeText(text);
+    floatText(innerWidth / 2, innerHeight / 2 - 120, 'Copied!', 'good');
+  } catch { /* share sheet closed */ }
+}
+function showDailyResult(r) {
+  setMode('daily');
+  setState('daily-done');
+  showOverlay({
+    emoji: '🏆',
+    title: `Daily #${r.number} done!`,
+    squares: r.splits.map(square).join(''),
+    text: `⏱ ${r.time.toFixed(1)}s · ${r.misses} miss${r.misses === 1 ? '' : 'es'} · next in ${untilTomorrow()}`,
+    button: 'Share',
+    action: () => share(r),
+  });
+}
+
+// ---------- finds and misses ----------
 function onFind(item) {
   item.done = true;
   game.found += 1;
@@ -310,35 +477,47 @@ function onFind(item) {
   sfx.find(game.found);
 
   const now = performance.now();
-  if (game.found < 3 && now - game.lastFind < 3000) {
+  if (mode === 'run' && game.found < 3 && now - game.lastFind < 3000) {
     game.timeLeft = Math.min(game.timeTotal, game.timeLeft + 2);
     floatText(cx, cy - 20, 'Quick! +2s', 'good');
   } else {
     floatText(cx, cy - 20, pick(PRAISE, Math.random), 'good');
   }
   game.lastFind = now;
-  if (game.found === 3) levelComplete();
+  if (game.found === 3) (mode === 'daily' ? dailyRoundComplete : levelComplete)();
 }
 
 function onMiss(item, e) {
   item.el.classList.remove('shake');
   void item.el.offsetWidth;
   item.el.classList.add('shake');
-  game.timeLeft = Math.max(0, game.timeLeft - 2);
   const r = item.el.getBoundingClientRect();
   const x = e.clientX || r.left + r.width / 2;
   const y = e.clientY || r.top;
-  floatText(x, y - 24, '−2s', 'bad');
+  if (mode === 'daily') {
+    daily.elapsed += 3;
+    daily.misses += 1;
+    floatText(x, y - 24, '+3s', 'bad');
+  } else {
+    game.timeLeft = Math.max(0, game.timeLeft - 2);
+    floatText(x, y - 24, '−2s', 'bad');
+  }
   sfx.miss();
 }
 
-function showOverlay({ emoji, title, stars = 0, text, button, action }) {
+function showOverlay({ emoji, title, stars = 0, squares = '', text, button, action }) {
   $('#ov-emoji').textContent = emoji;
   $('#ov-title').textContent = title;
   $('#ov-text').textContent = text;
   $('#next').textContent = button;
   const starsEl = $('#stars');
   starsEl.replaceChildren();
+  if (squares) {
+    const q = document.createElement('div');
+    q.className = 'squares';
+    q.textContent = squares;
+    starsEl.append(q);
+  }
   if (stars) {
     for (let i = 0; i < 3; i++) {
       const s = document.createElement('span');
@@ -350,45 +529,8 @@ function showOverlay({ emoji, title, stars = 0, text, button, action }) {
   nextAction = action;
 }
 
-function levelComplete() {
-  const level = game.level;
-  const frac = game.timeLeft / game.timeTotal;
-  const stars = frac > 0.55 ? 3 : frac > 0.25 ? 2 : 1;
-  const starMap = store.read('stars', {});
-  const prev = starMap[level] || 0;
-  if (stars > prev) { starMap[level] = stars; store.write('stars', starMap); }
-  if (level + 1 > store.read('best', 1)) store.write('best', level + 1);
-
-  setState('level-complete');
-  sfx.win();
-  setTimeout(() => shower(), 350);
-  showOverlay({
-    emoji: stars === 3 ? '🤩' : stars === 2 ? '🎉' : '😅',
-    title: `Level ${level} done!`,
-    stars,
-    text: `${game.timeLeft.toFixed(1)}s left${prev && stars > prev ? ' · new best!' : ''}`,
-    button: 'Next level',
-    action: () => startLevel(level + 1),
-  });
-}
-
-function timeUp() {
-  game.timeLeft = 0;
-  for (const it of game.items) if (game.targets.includes(it.emoji)) it.el.classList.add('reveal');
-  setState('game-over');
-  sfx.lose();
-  const level = game.level;
-  showOverlay({
-    emoji: '⏰',
-    title: "Time's up!",
-    text: `You found ${game.found} of 3. Try again?`,
-    button: 'Try again',
-    action: () => startLevel(level),
-  });
-}
-
 function useHint() {
-  if (game.hintUsed || body.dataset.state !== 'playing') return;
+  if (game.hintUsed || mode !== 'run' || body.dataset.state !== 'playing') return;
   const left = game.items.filter((it) => game.targets.includes(it.emoji));
   if (!left.length) return;
   const it = pick(left, Math.random);
@@ -401,12 +543,11 @@ function useHint() {
 
 // ---------- menu ----------
 function renderMenu() {
-  const best = store.read('best', 1);
+  const best = store.read('bestRun', 0);
   const stars = Object.values(store.read('stars', {})).reduce((a, b) => a + b, 0);
-  const cont = $('#continue');
-  cont.hidden = best <= 1;
-  cont.textContent = `Continue · Level ${best}`;
-  $('#best').textContent = stars ? `★ ${stars} stars collected` : '';
+  $('#best').textContent = best ? `Best: level ${best} · ★ ${stars}` : '';
+  const done = todaysResult();
+  $('#daily').textContent = done ? `📅 Daily done · ${done.time.toFixed(1)}s` : '📅 Daily challenge';
 }
 function showMenu() {
   renderMenu();
@@ -434,13 +575,15 @@ function tick(now) {
   last = now;
   const state = body.dataset.state;
 
-  if (state === 'playing') {
+  if (state === 'playing' && mode === 'run') {
     game.timeLeft -= dt;
     const sec = Math.ceil(game.timeLeft);
     if (sec <= 5 && sec > 0 && sec !== game.lastSecond) { game.lastSecond = sec; hud.classList.add('low'); sfx.tick(); }
     if (game.timeLeft <= 0) timeUp();
   }
+  if (state === 'playing' && mode === 'daily') daily.elapsed += dt;
   timebar.style.transform = `scaleX(${clamp(game.timeLeft / (game.timeTotal || 1), 0, 1)})`;
+  if (mode === 'daily') clockEl.textContent = `${daily.elapsed.toFixed(1)}s`;
 
   if (state !== 'menu') {
     const maxX = Math.max(0, game.w - game.hit);
@@ -469,8 +612,8 @@ boardEl.addEventListener('pointerdown', (e) => {
   if (game.targets.includes(item.emoji)) onFind(item);
   else onMiss(item, e);
 });
-$('#start').addEventListener('click', () => startLevel(1));
-$('#continue').addEventListener('click', () => startLevel(store.read('best', 1)));
+$('#start').addEventListener('click', startRun);
+$('#daily').addEventListener('click', startDaily);
 $('#next').addEventListener('click', () => nextAction && nextAction());
 $('#home').addEventListener('click', showMenu);
 hintBtn.addEventListener('click', useHint);
@@ -481,6 +624,7 @@ window.addEventListener('resize', () => { resizeFx(); measure(); });
 
 resizeFx();
 renderMute();
+renderLives();
 seedFloaties();
 showMenu();
 requestAnimationFrame(tick);
