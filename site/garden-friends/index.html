@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Garden Friends · Tiny Arcade</title>
+  <meta name="description" content="Plant seeds, water thirsty flowers, shoo the bugs and pick a bouquet before sunset.">
+  <meta name="theme-color" content="#cfeeff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tiny Arcade">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/garden-friends/style.css">
+</head>
+<body data-state="menu">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+  <main id="board" aria-label="Garden"><canvas id="garden"></canvas></main>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header id="hud" class="glass">
+    <div id="level" class="pill">Level 1</div>
+    <div class="timer" aria-label="Time until sunset"><div id="timebar"></div></div>
+    <div id="bouquet-box" class="bouquet-box" aria-label="Flowers picked">💐 <span id="bouquet">0</span>/<span id="goal">5</span></div>
+    <button id="mute" class="icon-btn" type="button" aria-label="Sound on or off">🔊</button>
+  </header>
+
+  <section id="menu" class="screen">
+    <a class="back" href="/">← Arcade</a>
+    <div class="menu-inner">
+      <canvas id="hero" width="260" height="170" aria-hidden="true"></canvas>
+      <h1 class="title"><span>Garden</span><span>Friends</span></h1>
+      <p class="tagline">Plant seeds, water them, shoo the bugs.<br>Pick a bouquet before sunset 🌷</p>
+      <div id="levels" class="levels"></div>
+      <p id="total" class="best"></p>
+    </div>
+  </section>
+
+  <section id="overlay" class="screen">
+    <div class="card glass">
+      <canvas id="bq" width="200" height="136" aria-hidden="true"></canvas>
+      <div id="ov-emoji" class="ov-emoji">💐</div>
+      <h2 id="ov-title">What a bouquet!</h2>
+      <div id="stars" class="stars"></div>
+      <p id="ov-text"></p>
+      <button id="next" class="cta" type="button">Next level</button>
+      <button id="home" class="link" type="button">Back to the levels</button>
+    </div>
+  </section>
+
+  <script type="module" src="/garden-friends/game.js"></script>
+</body>
+</html>

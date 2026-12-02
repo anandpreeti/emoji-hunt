@@ -1,9 +1,11 @@
-// Tiny Arcade home page + the in-game 🎮 Games menu.
+// Tiny Arcade home page + the in-game 🎮 Games menu. GAMES = the order of site/shared/games.js.
 import { test, expect } from '@playwright/test';
 
-const GAMES = ['emoji-hunt', 'night-sky', 'snack-snake', 'dragon', 'dragon-nest', 'vine-prince'];
+const GAMES = ['snack-snake', 'vine-prince', 'emoji-hunt', 'night-sky', 'dragon', 'dragon-nest',
+  'cake-stack', 'kitty-cafe', 'penguin-slide', 'bubble-bath', 'garden-friends'];
 
 test('home lists every game and each one opens', async ({ page }) => {
+  test.setTimeout(60_000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -21,7 +23,9 @@ test('home lists every game and each one opens', async ({ page }) => {
 });
 
 test('every game has a 🎮 Games menu that switches games', async ({ page }) => {
-  for (const [from, to] of [['emoji-hunt', 'night-sky'], ['night-sky', 'snack-snake'], ['snack-snake', 'dragon'], ['dragon', 'dragon-nest'], ['dragon-nest', 'vine-prince'], ['vine-prince', 'emoji-hunt']]) {
+  test.setTimeout(60_000);
+  const pairs = GAMES.map((g, i) => [g, GAMES[(i + 1) % GAMES.length]]); // every game → the next
+  for (const [from, to] of pairs) {
     await page.goto(`/${from}/`);
     await page.locator('#games-btn').tap();
     await expect(page.locator('#games-sheet')).toHaveClass(/open/);

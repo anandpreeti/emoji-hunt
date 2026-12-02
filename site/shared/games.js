@@ -1,5 +1,6 @@
 // The list of games in Tiny Arcade. The home page cards and the in-game 🎮 Games menu are
-// both built from this list, so adding a game here puts it everywhere.
+// both built from this list (in this order, two per row), so adding a game here puts it
+// everywhere. Owner decision 2026-12-03: Snack Snake and Vine Prince lead the first row.
 import { makeStore } from '/shared/kit.js';
 
 const todayKey = () => {
@@ -8,6 +9,29 @@ const todayKey = () => {
 };
 
 export const GAMES = [
+  {
+    slug: 'snack-snake',
+    name: 'Snack Snake',
+    emoji: '🐍',
+    tagline: "Touch where to go, eat snacks, don't bonk!",
+    tile: 'linear-gradient(135deg, #7cf0b0, #5fd3ff)',
+    progress() {
+      const best = makeStore('ss.').read('best', 0);
+      return best ? `Best: ${best} points` : 'How long can it grow?';
+    },
+  },
+  {
+    slug: 'vine-prince',
+    name: 'Vine Prince',
+    emoji: '👑',
+    tagline: 'Climb the vines, dodge critters, find the princess',
+    tile: 'linear-gradient(180deg, #a8dcff, #c8f5d8 60%, #ffd1e6)',
+    progress() {
+      const found = makeStore('vp.').read('found', {});
+      const items = ['🩰', '📿', '💍', '👑'].filter((_, i) => found[i + 1]);
+      return items.length ? `Found ${items.join(' ')}` : '4 chapters to climb';
+    },
+  },
   {
     slug: 'emoji-hunt',
     name: 'Emoji Hunt',
@@ -36,17 +60,6 @@ export const GAMES = [
     },
   },
   {
-    slug: 'snack-snake',
-    name: 'Snack Snake',
-    emoji: '🐍',
-    tagline: "Touch where to go, eat snacks, don't bonk!",
-    tile: 'linear-gradient(135deg, #7cf0b0, #5fd3ff)',
-    progress() {
-      const best = makeStore('ss.').read('best', 0);
-      return best ? `Best: ${best} points` : 'How long can it grow?';
-    },
-  },
-  {
     slug: 'dragon',
     name: 'Save the Dragon',
     emoji: '🐲',
@@ -69,15 +82,58 @@ export const GAMES = [
     },
   },
   {
-    slug: 'vine-prince',
-    name: 'Vine Prince',
-    emoji: '👑',
-    tagline: 'Climb the vines, dodge critters, find the princess',
-    tile: 'linear-gradient(180deg, #a8dcff, #c8f5d8 60%, #ffd1e6)',
+    slug: 'cake-stack',
+    name: 'Cake Stack',
+    emoji: '🍰',
+    tagline: 'Drop the layers, stack a birthday cake',
+    tile: 'linear-gradient(135deg, #ffc2d1, #ffeec4 55%, #c9ecb0)',
     progress() {
-      const found = makeStore('vp.').read('found', {});
-      const items = ['🩰', '📿', '💍', '👑'].filter((_, i) => found[i + 1]);
-      return items.length ? `Found ${items.join(' ')}` : '4 chapters to climb';
+      const stars = Object.values(makeStore('cs.').read('stars', {})).reduce((a, b) => a + b, 0);
+      return stars ? `★ ${stars} / 15` : '5 cakes to bake';
+    },
+  },
+  {
+    slug: 'kitty-cafe',
+    name: 'Kitty Café',
+    emoji: '🐱',
+    tagline: 'Serve each kitty the treat it dreams of',
+    tile: 'linear-gradient(135deg, #ffc2d8, #ffe2a8)',
+    progress() {
+      const stars = Object.values(makeStore('kc.').read('stars', {})).reduce((a, b) => a + b, 0);
+      return stars ? `★ ${stars} / 15` : '5 levels of happy cats';
+    },
+  },
+  {
+    slug: 'penguin-slide',
+    name: 'Penguin Slide',
+    emoji: '🐧',
+    tagline: 'Hop over snowballs, catch fish, slide home',
+    tile: 'linear-gradient(135deg, #a8e2ff, #c9b6ff 55%, #ffc2de)',
+    progress() {
+      const stars = Object.values(makeStore('ps.').read('stars', {})).reduce((a, b) => a + b, 0);
+      return stars ? `★ ${stars} / 15` : '5 slopes to slide';
+    },
+  },
+  {
+    slug: 'bubble-bath',
+    name: 'Bubble Bath',
+    emoji: '🫧',
+    tagline: 'Pop the bubbles, free the ducks before the bath cools',
+    tile: 'linear-gradient(135deg, #ffc2de, #d8c6ff 55%, #ade0ff)',
+    progress() {
+      const stars = Object.values(makeStore('bb.').read('stars', {})).reduce((a, b) => a + b, 0);
+      return stars ? `★ ${stars} / 15` : '5 baths to enjoy';
+    },
+  },
+  {
+    slug: 'garden-friends',
+    name: 'Garden Friends',
+    emoji: '🌷',
+    tagline: 'Plant, water, shoo the bugs, pick a bouquet',
+    tile: 'linear-gradient(180deg, #bfe6ff, #c9f2c0 55%, #ffd3e6)',
+    progress() {
+      const stars = Object.values(makeStore('gf.').read('stars', {})).reduce((a, b) => a + b, 0);
+      return stars ? `★ ${stars} / 15` : '5 gardens to bloom';
     },
   },
 ];

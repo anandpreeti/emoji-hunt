@@ -1,0 +1,64 @@
+/* Kitty Café: only what is unique to this game. The shared look is /shared/base.css. */
+
+.bg { background: linear-gradient(135deg, #ffe6ef, #fff3dc, #e4f6ff, #f1e4ff, #ffe6ef); background-size: 400% 400%; }
+.b1 { background: #ffc2d8; } .b2 { background: #ffe2a8; } .b3 { background: #cdeeff; }
+
+#board { bottom: calc(var(--safe-b) + var(--tray-h) + 22px); top: calc(var(--safe-t) + var(--hud-h) + 16px); }
+#room { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 26px; }
+#board.oops { animation: shake .4s; }
+
+.pill { background: linear-gradient(135deg, #ff8fb8, #ffb27f); box-shadow: 0 4px 12px rgba(255, 143, 184, .45); }
+.cafe { flex: none; font-size: 15px; letter-spacing: -2px; }
+.cafe.hurt { animation: shake .5s; }
+.count { flex: 1; text-align: center; font-weight: 900; font-size: 19px; font-variant-numeric: tabular-nums; }
+
+/* ---------- treat buttons ---------- */
+#treats {
+  position: fixed; z-index: 20; left: 12px; right: 12px;
+  bottom: calc(var(--safe-b) + 12px); height: var(--tray-h);
+  border-radius: 30px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 0 10px;
+  transition: transform .55s cubic-bezier(.3, 1.4, .5, 1);
+}
+body[data-state="menu"] #treats { transform: translateY(calc(100% + var(--safe-b) + 20px)); }
+.treat {
+  flex: 0 1 62px; height: 62px; min-width: 48px; border: 0; border-radius: 22px; padding: 0;
+  display: grid; place-items: center; font-size: 34px; line-height: 1;
+  background: linear-gradient(180deg, #fffaf4, #ffeef4);
+  box-shadow: 0 6px 14px rgba(160, 70, 110, .16), inset 0 -4px 0 rgba(255, 143, 184, .22), inset 0 2px 0 #fff;
+  animation: popin .5s cubic-bezier(.3, 1.7, .5, 1) backwards;
+  transition: transform .12s;
+  touch-action: manipulation;
+}
+.treat:nth-child(2) { animation-delay: .06s; } .treat:nth-child(3) { animation-delay: .12s; }
+.treat:nth-child(4) { animation-delay: .18s; } .treat:nth-child(5) { animation-delay: .24s; }
+.treat:active, .treat.press { transform: scale(.88); }
+.treat.nope { animation: shake .4s; }
+
+/* ---------- menu ---------- */
+#hero { display: block; margin: 0 auto -2px; width: 260px; height: 190px; }
+.title { margin: 0 0 10px; font-size: 62px; line-height: .92; font-weight: 900; letter-spacing: -.02em; }
+.title span {
+  display: block;
+  background: linear-gradient(135deg, #ff8fb8, #ffb27f 50%, #b48cff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 rgba(255, 255, 255, .9)) drop-shadow(0 10px 18px rgba(255, 143, 184, .3));
+}
+.tagline { margin: 0 0 20px; font-size: 17px; font-weight: 600; opacity: .7; line-height: 1.4; }
+
+.levels { display: grid; grid-template-columns: repeat(5, 58px); gap: 10px; justify-content: center; }
+.lvl {
+  height: 70px; border: 0; border-radius: 20px; padding: 6px 0 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: rgba(255, 255, 255, .65); box-shadow: 0 6px 14px rgba(160, 70, 110, .14);
+  transition: transform .12s;
+}
+.lvl:active { transform: scale(.92); }
+.lvl b { font-size: 22px; font-weight: 900; }
+.lvl small { font-size: 11px; color: var(--gold); letter-spacing: -1px; text-shadow: 0 1px 0 rgba(120, 80, 0, .25); }
+.lvl small .off { color: rgba(43, 33, 64, .2); text-shadow: none; }
+.lvl.next { background: linear-gradient(135deg, #ffe0ec, #fff0c4); animation: breathe-soft 1.6s ease-in-out infinite; }
+.lvl:disabled { opacity: .45; }
+@keyframes breathe-soft { 50% { transform: scale(1.07); } }
+
+@media (prefers-reduced-motion: reduce) { .lvl.next, .treat { animation: none; } }

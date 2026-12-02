@@ -39,6 +39,8 @@ site/                      ← deployed as is (Vercel outputDirectory)
   dragon/                  ← index.html, style.css (game-only), game.js
   dragon-nest/             ← index.html, style.css (game-only), game.js
   vine-prince/             ← index.html, style.css (game-only), game.js, art.js (prince + princess)
+  cake-stack/ kitty-cafe/ penguin-slide/ bubble-bath/ garden-friends/
+                           ← index.html, style.css (game-only), game.js, art.js (drawn characters)
 tests/                     ← one spec per game + arcade.spec.js (home page)
 tools/make-icons.js        ← `npm run icons` renders site/icons/ (Apple emoji on macOS)
 playwright.config.js       ← iPhone 14 screen + touch, in Chromium (WebKit crashes on this macOS)
@@ -62,7 +64,8 @@ Deploys happen on Vercel automatically on every push to `main` (live: emoji-hunt
    markup (`#board`, `#fx`, `#hud`, `#tray`/`#targets`, `#menu` with an `a.back` to `/`, and
    `#overlay` with `#ov-emoji #ov-title #stars #ov-text #next #home`).
 2. Give it its own save prefix: `makeStore('<xx>.')`. Taken: `eh.` (Emoji Hunt), `ns.` (Night
-   Sky), `ss.` (Snack Snake), `dg.` (Save the Dragon), `dn.` (Dragon Nest), `vp.` (Vine Prince).
+   Sky), `ss.` (Snack Snake), `dg.` (Save the Dragon), `dn.` (Dragon Nest), `vp.` (Vine Prince), `cs.` (Cake Stack), `kc.` (Kitty Café),
+   `ps.` (Penguin Slide), `bb.` (Bubble Bath), `gf.` (Garden Friends).
 3. Add an entry to `GAMES` in `site/shared/games.js` (this puts it on the home page and in every
    game's 🎮 Games menu), call `mountGameMenu('<slug>')` in the game, and add the slug to `GAMES`
    in `tests/arcade.spec.js`.
@@ -71,6 +74,8 @@ Deploys happen on Vercel automatically on every push to `main` (live: emoji-hunt
 
 Players never need to know URLs: the home page lists every game, and each game's start screen
 has "← Arcade" (top left) and "🎮 Games" (top right, a sheet to jump to any other game).
+Both show the games **two per row** in the order of `GAMES`, with **Snack Snake and Vine Prince
+first** (owner decision 2026-12-03); the sheet scrolls when it's long.
 
 ## Shared design rules (every game)
 
@@ -249,8 +254,116 @@ Test contract (keep stable; update `tests/vine-prince.spec.js` in the same chang
 - `body[data-state]`: `menu`, `playing`, `meeting` (chapter 4's scene), `chapter-complete`,
   `chapter-failed`.
 
+## Game: Cake Stack (`/cake-stack/`, saves `cs.`)
+
+A cake layer slides back and forth above the cake; tap anywhere to drop it. Everything is drawn
+on canvas (`cake-stack/art.js`): pastel sponge layers (strawberry, vanilla, matcha, blueberry,
+lemon) with a jam line, white frosting drips and sprinkles, on a white-and-lilac cake stand, in a
+pastel kitchen (polka-dot wall, bunting, windows with curtains, pink gingham table).
+
+- **Drop:** the overhang is sliced off and tumbles away with crumbs; the next layer is only as wide
+  as what landed. Within 6px = **"Perfect! ✨"**: snaps into line, keeps its width; every 3rd perfect
+  in a row grows it back 12px ("Bigger! 🌟"), never wider than the base. Missing the cake = "Splat!",
+  retry. (A free base layer sits on the plate; a full-width layer can't miss.)
+- The camera scrolls up; layers slide in from alternating sides, a little faster each layer.
+- **5 levels**: 8, 10, 12, 14, 16 layers (150 px/s + 34 per level). Stars by perfects (≥ 50% of the
+  goal = 3★, ≥ 25% = 2★). **Finish:** HUD slides away, camera frames the whole cake, 1–5 candles pop
+  on, confetti, "Happy birthday! 🎂" (level 5: "Master baker!"). The card sits at the bottom.
+
+Test contract (keep stable; update `tests/cake-stack.spec.js` in the same change):
+- `?seed=<n>`; `?speed=<x>` (`0` freezes); `?goal=<n>`; `?drop=perfect|miss|<px>[,<px>…]` forces
+  where each drop lands (offset from the layer below; the last value repeats).
+- `#levels` `button[data-level]`; `#layers`, `#goal`, `#perfects`; `#board[data-width]`,
+  `#board[data-perfects]`, `#board[data-offset]` (live), `#board[data-ready="1"]` while sliding.
+- `body[data-state]`: `menu`, `playing`, `level-complete`, `level-failed`.
+
+## Game: Kitty Café (`/kitty-cafe/`, saves `kc.`)
+
+A cosy pastel café counter with 3 seats. Cats **drawn on canvas** (`kitty-cafe/art.js`): chibi cats
+in cream, grey, ginger, lilac and calico, big sparkly eyes, blush, whiskers, a collar with a gold
+bell, twitching ears, swishing tails, paws on the counter.
+
+- Each cat has a thought bubble with its treat (🍩 🥛 🐟 🧁 🍪) and a **patience heart** that
+  empties (coral + pulsing + worried face when nearly empty).
+- **Tap a treat** (buttons at the bottom; keys 1–5): it flies to the waiting cat that wants it and
+  has waited longest. Nobody wants it = "Nobody ordered that", every waiting cat loses 12% patience.
+- Served = eats, **purrs** (^ ^ eyes, kneading, hearts), drops a 🪙, leaves. Out of patience =
+  **leaves grumpy** (💢): −1 of the café's 3 ❤️; 0 = "Too many grumpy cats!", retry.
+- **5 levels**: serve 8, 10, 12, 14, 16 cats; treats 3, 4, 5, 5, 5; patience 16 → 10s.
+  Stars by café hearts. **Each cleared level adds a lasting decoration**: plant, bunting, lamps,
+  fairy lights, a cat-eared "Kitty Café ♥" sign. Level 5 = "The cosiest café in town!".
+
+Test contract (keep stable; update `tests/kitty-cafe.spec.js` in the same change):
+- `?seed`, `?speed` (patience drain + arrivals), `?goal`, `?patience=<s>`. The first cat sits in the
+  middle seat, wants 🍩, arrives 0.5s after the start.
+- `#treats` `button[data-treat]`; `#cafe[data-hearts]`, `#served`, `#goal`;
+  `#board[data-wants]` (per seat, e.g. `🍪,🍩,`); `#board[data-oops]`.
+- `body[data-state]`: `menu`, `playing`, `level-complete`, `level-failed`.
+
+## Game: Penguin Slide (`/penguin-slide/`, saves `ps.`)
+
+A chubby drawn penguin (navy back, heart-shaped face, rosy cheeks, pink striped scarf, flapping
+flippers) slides right down a snowy slope under a pastel sky (falling snow, lavender hills, mint
+pines, parallax).
+
+- **Tap = hop**, a second tap in the air = a small double hop (Space / ↑ / W too).
+- Snowballs and ice blocks (tall ones from level 3): a bump = −1 of 3 ❤️, "Oof! 💫", blink of
+  safety. 0 ❤️ = "Too many bumps!", retry. 🐟 to collect (rows, and arcs over obstacles).
+- **5 levels**: runs of 3000px + 600 per level, 200px/s + 30 per level. Ends at a cosy igloo:
+  "Home sweet home!", the penguin waddles in, hearts, confetti. Stars by hearts. Level 5 = "Home for
+  the winter!". The card sits high so the igloo shows.
+
+Test contract (keep stable; update `tests/penguin-slide.spec.js` in the same change):
+- `?seed`, `?speed`, `?length=<px>`, `?first=<px>` (first obstacle, a snowball, default 520; none
+  in the last 260px). Three fish at 220/262/304px are collected without input.
+- `#hearts[data-hearts]`, `#fish` (+ `data-fish`), `#board[data-dist|data-next|data-air|data-hops]`.
+- `body[data-state]`: `menu`, `playing`, `level-complete` (card after 1.5s), `level-failed`.
+
+## Game: Bubble Bath (`/bubble-bath/`, saves `bb.`)
+
+A calm one. A drawn bunny in a pastel clawfoot tub (lop ears over the foam, rosy cheeks, paws on
+the rim, a lilac polka-dot shower cap). Glossy bubbles (pink, mint, lemon, lilac, later sky) float
+up, wobbling, keeping clear of the bunny's face.
+
+- **Tap a bubble**: it pops with every touching same-colour bubble (a wave of "plip"s). A chain of
+  4+ = "Bubbly! +3s". No penalty for a miss.
+- Some bigger bubbles hold a 🦆: popping frees it ("Quack!") onto the duck shelf. A duck bubble that
+  drifts away comes back later.
+- **The bath cools** (thermometer; tub goes pink → blue; the bunny shivers below 25%). Cold =
+  "The water went cold!", retry.
+- **5 levels**: free 3–7 ducks in 45–65s; 3, 3, 4, 4, 5 colours; faster each level. Every level
+  starts with 4 touching pink bubbles. Stars by time left. Win = the bunny splashes with hearts.
+  Level 5 = "Squeaky clean!".
+
+Test contract (keep stable; update `tests/bubble-bath.spec.js` in the same change):
+- `?seed`, `?speed` (may be < 1), `?time=<s>`, `?goal=<n>`.
+- `#ducks`, `#goal`, `.duck-slot[data-filled]`, `#thermo[data-left]`; `#board[data-popped|data-bubbly]`;
+  tap points `"x,y"`: `#board[data-duck-at]`, `[data-bubble-at]`, `[data-chain-at]` + `[data-chain-size]`.
+- `body[data-state]`: `menu`, `playing`, `level-complete` (card after ~0.9s), `level-failed`.
+
+## Game: Garden Friends (`/garden-friends/`, saves `gf.`)
+
+A cosy 3×3 garden behind a white picket fence; a smiling sun crosses the sky as the timer.
+
+- **Tap an empty patch to plant.** Plants grow on their own (seed → sprout → bud → flower: tulips,
+  daisies, roses, sunflowers with tiny blinking faces).
+- **Thirst** (💧): tap to water. Left alone it **droops** (growth stops), then **wilts** ("Oh no! 🥀";
+  tap to replant). **Pests** (🐛) stop growth until tapped ("Shoo!").
+- Each bloom attracts a 🦋 or 🐝 (+2s of daylight). **Tap a bloom to pick it** into the 💐 bouquet.
+- **5 levels**: pick 5, 7, 9, 11, 13 flowers before sunset (60–80s); thirst and pests come more
+  often. Stars by daylight left. Finish = a drawn bouquet + confetti. Level 5 = "The garden is in
+  full bloom!". Sunset = retry.
+
+Test contract (keep stable; update `tests/garden-friends.spec.js` in the same change):
+- `?seed`, `?grow=<x>` (3s per stage), `?time`, `?goal`, `?calm=1` (no thirst/pests unless
+  `?thirst=<s>` / `?pest=<s>`).
+- `#board[data-patches]` (9 words: empty, seed, sprout, bud, bloom, thirsty, droopy, pest, wilted),
+  `#board[data-grid]` = `x,y,cell` (page px), `#board[data-watered|data-shooed|data-friends|data-time]`,
+  `#bouquet`, `#goal`.
+- `body[data-state]`: `menu`, `playing`, `level-complete`, `level-failed`.
+
 ## Open question (2026-12-02): levels vs endless
 
-Night Sky, Dragon Nest and Vine Prince have finite levels/chapters with stars. Emoji Hunt (run),
+Night Sky, Dragon Nest, Vine Prince and the five 2026-12-03 games have finite levels with stars. Emoji Hunt (run),
 Snack Snake and Save the Dragon are survival games that go on until you lose. The owner noticed
 the mix; a proposal is pending, so don't change the survival games' structure without a decision.

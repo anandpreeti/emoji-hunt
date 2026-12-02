@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Bubble Bath · Tiny Arcade</title>
+  <meta name="description" content="Pop soapy bubbles and free the rubber ducks before the bath water cools.">
+  <meta name="theme-color" content="#ffe3f0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Tiny Arcade">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/bubble-bath/style.css">
+</head>
+<body data-state="menu">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+  <main id="board" aria-label="Bubble bath" data-popped="0" data-bubbly="0"><canvas id="tub"></canvas></main>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header id="hud" class="glass">
+    <div id="level" class="pill">Level 1</div>
+    <div id="thermo" class="thermo" aria-label="Bath water warmth">
+      <span class="bulb"></span>
+      <span class="tube"><span id="timebar"><i class="warm"></i><i class="cool"></i></span></span>
+    </div>
+    <button id="mute" class="icon-btn" type="button" aria-label="Sound on or off">🔊</button>
+  </header>
+
+  <div id="shelf" class="shelf glass" aria-label="Duck shelf">
+    <span id="slots" class="slots"></span>
+    <b class="count"><span id="ducks">0</span>/<span id="goal">3</span></b>
+  </div>
+
+  <section id="menu" class="screen">
+    <a class="back" href="/">← Arcade</a>
+    <div class="menu-inner">
+      <canvas id="hero" width="260" height="210" aria-hidden="true"></canvas>
+      <h1 class="title"><span>Bubble</span><span>Bath</span></h1>
+      <p class="tagline">Pop the bubbles, free the ducks 🦆<br>before the water gets cold</p>
+      <div id="levels" class="levels"></div>
+      <p id="total" class="best"></p>
+    </div>
+  </section>
+
+  <section id="overlay" class="screen">
+    <div class="card glass">
+      <div id="ov-emoji" class="ov-emoji">🐰</div>
+      <h2 id="ov-title">Squeaky clean!</h2>
+      <div id="stars" class="stars"></div>
+      <p id="ov-text"></p>
+      <button id="next" class="cta" type="button">Next level</button>
+      <button id="home" class="link" type="button">Back to the levels</button>
+    </div>
+  </section>
+
+  <script type="module" src="/bubble-bath/game.js"></script>
+</body>
+</html>
