@@ -1,0 +1,49 @@
+/* Emoji Hunt: only what is unique to this game. The shared look is /shared/base.css. */
+
+/* ---------- drifting emojis ---------- */
+.e {
+  position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none;
+  width: var(--hit); height: var(--hit);
+  display: grid; place-items: center;
+  font-size: var(--size); line-height: 1;
+  will-change: transform; cursor: pointer;
+  filter: drop-shadow(0 5px 6px rgba(70, 30, 110, .2));
+}
+.e .g { display: block; animation: popin .5s cubic-bezier(.3, 1.7, .5, 1) backwards; }
+.e.shake .g { animation: shake .42s; }
+.e.hinted::before, .e.reveal::before {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  animation: ring .8s ease-in-out infinite alternate;
+}
+.e.hinted::before { box-shadow: 0 0 0 3px #fff, 0 0 26px 10px rgba(255, 210, 80, .95); }
+.e.reveal::before { box-shadow: 0 0 0 3px #fff, 0 0 26px 10px rgba(255, 95, 158, .9); }
+.e.hinted, .e.reveal { z-index: 5; }
+@keyframes ring { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.15); opacity: 1; } }
+
+/* ---------- HUD extras: hearts (run) and stopwatch (daily) ---------- */
+.lives { flex: none; font-size: 15px; letter-spacing: -3px; }
+.lives.hurt { animation: shake .5s; }
+.clock { flex: 1; text-align: center; font-weight: 900; font-size: 22px; font-variant-numeric: tabular-nums; }
+body[data-mode="run"] .clock { display: none; }
+body[data-mode="daily"] .timer, body[data-mode="daily"] .lives, body[data-mode="daily"] #hint { display: none; }
+
+/* ---------- menu ---------- */
+.floaties { position: absolute; inset: 0; overflow: hidden; }
+.floaties span {
+  position: absolute; bottom: 0; opacity: .55; animation: up linear infinite;
+  filter: drop-shadow(0 6px 8px rgba(70, 30, 110, .15));
+}
+@keyframes up { from { transform: translateY(15vh) rotate(0); } to { transform: translateY(-115vh) rotate(360deg); } }
+.logo { font-size: 76px; animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 12px 14px rgba(70, 30, 110, .25)); }
+.title { margin: 4px 0 10px; font-size: 64px; line-height: .92; font-weight: 900; letter-spacing: -.02em; }
+.title span {
+  display: block;
+  background: linear-gradient(135deg, #ff4f93, #ff8a4f 45%, #a46bff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 4px 0 rgba(255, 255, 255, .9)) drop-shadow(0 10px 18px rgba(255, 79, 147, .3));
+}
+.tagline { margin: 0 0 28px; font-size: 18px; font-weight: 600; opacity: .7; line-height: 1.35; }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo, .floaties span { animation: none !important; }
+}

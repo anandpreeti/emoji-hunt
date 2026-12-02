@@ -1,14 +1,22 @@
-# Emoji Hunt 🔍
+# Tiny Arcade 🎈
 
-Find the hidden emojis before time runs out. It's a tiny, pretty game made for iPhone.
+Tiny, cute games for your phone. Play at **https://emoji-hunt-two.vercel.app**
+
+| Game | What you do |
+|---|---|
+| 🔍 **Emoji Hunt** | Find 3 hidden emojis among drifting look-alikes before time runs out. 3 hearts per run, plus a 📅 daily challenge you can share. |
+| 🌙 **Night Sky Seeker** | Things glow, then fade, in a twilight sky. Catch the ones you're looking for before sunrise. 10 nights to clear. |
+
+On iPhone, open the link in Safari, tap **Share**, then **Add to Home Screen**. The whole arcade
+becomes one app.
+
+## Run it locally
 
 ```bash
 npm install && npx playwright install chromium   # once
-npm run dev      # play locally; open the "Network" URL on your phone
-npm test         # smoke tests (emulated iPhone 14)
-npm run deploy   # publish to Vercel
+npm run dev      # open the "Network" URL on your phone (same Wi-Fi)
+npm test         # checks on an emulated iPhone 14
 ```
 
-On iPhone, open the link in Safari, tap **Share**, then **Add to Home Screen**.
-
-See `CLAUDE.md` for the structure, test contract and design rules.
+Plain HTML, CSS and JavaScript, with no build step. Every push to `main` deploys on Vercel.
+See `CLAUDE.md` for the structure, how to add a game, and each game's rules.

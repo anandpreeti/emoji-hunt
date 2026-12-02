@@ -1,4 +1,9 @@
-// Emoji Hunt: all game logic. See CLAUDE.md for the test contract (DOM hooks).
+// Emoji Hunt: game logic. Shared building blocks come from /shared/kit.js.
+// See CLAUDE.md for the rules and the test contract (DOM hooks).
+import {
+  mulberry32, clamp, makeStore, createSound, createConfetti, floatText,
+  flyTo as kitFlyTo, createOverlay, lockZoom, reducedMotion as reduced,
+} from '/shared/kit.js';
 
 // Look-alike families. Targets come from 3 different families; later levels fill
 // the board with more decoys from those same families, so the eye has to work harder.
@@ -30,20 +35,9 @@ const hintBtn = $('#hint');
 const muteBtn = $('#mute');
 
 const seedParam = new URLSearchParams(location.search).get('seed');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// ---------- helpers ----------
-function mulberry32(a) {
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 let rand = Math.random; // seeded per level when ?seed= is present
 const pick = (arr, r = rand) => arr[Math.floor(r() * arr.length)];
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -52,39 +46,10 @@ function shuffle(arr) {
   return arr;
 }
 
-const store = {
-  read(key, fallback) {
-    try { const v = localStorage.getItem('eh.' + key); return v == null ? fallback : JSON.parse(v); }
-    catch { return fallback; }
-  },
-  write(key, value) { try { localStorage.setItem('eh.' + key, JSON.stringify(value)); } catch { /* private mode */ } },
-};
-
-// ---------- sound (generated, no files) ----------
-let ac = null;
-let muted = store.read('muted', false);
-function audio() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
-  if (ac.state === 'suspended') ac.resume();
-  return ac;
-}
-function tone(freq, dur = 0.12, type = 'sine', vol = 0.12, when = 0) {
-  if (muted) return;
-  const a = audio();
-  if (!a) return;
-  const t = a.currentTime + when;
-  const o = a.createOscillator();
-  const g = a.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination);
-  o.start(t);
-  o.stop(t + dur + 0.03);
-}
-const note = (semi, base = 523.25) => base * 2 ** (semi / 12);
+const store = makeStore('eh.');
+const sound = createSound(store);
+const audio = sound.unlock;
+const { tone, note } = sound;
 const sfx = {
   find: (n) => [0, 4, 7].forEach((s, i) => tone(note(s + n * 2), 0.2, 'triangle', 0.12, i * 0.055)),
   miss: () => { tone(180, 0.16, 'sawtooth', 0.05); tone(140, 0.2, 'sawtooth', 0.05, 0.07); },
@@ -93,94 +58,18 @@ const sfx = {
   win: () => [0, 4, 7, 12, 16].forEach((s, i) => tone(note(s), 0.32, 'triangle', 0.11, i * 0.085)),
   lose: () => [7, 3, 0, -5].forEach((s, i) => tone(note(s, 392), 0.28, 'sine', 0.1, i * 0.13)),
 };
-function renderMute() { muteBtn.textContent = muted ? '🔇' : '🔊'; }
+const renderMute = () => { muteBtn.textContent = sound.muted ? '🔇' : '🔊'; };
 
-// ---------- confetti ----------
-const fx = $('#fx');
-const ctx = fx.getContext('2d');
-let parts = [];
-function resizeFx() {
-  const d = Math.min(window.devicePixelRatio || 1, 2);
-  fx.width = innerWidth * d;
-  fx.height = innerHeight * d;
-  ctx.setTransform(d, 0, 0, d, 0, 0);
-}
-function burst(x, y, n = 28) {
-  if (reduced) return;
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = 180 + Math.random() * 360;
-    parts.push({
-      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 220, g: 900,
-      r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 16, s: 6 + Math.random() * 6,
-      c: pick(CONFETTI, Math.random), life: 0.9 + Math.random() * 0.6, rect: Math.random() < 0.6,
-    });
-  }
-}
-function shower(n = 140) {
-  if (reduced) return;
-  for (let i = 0; i < n; i++) {
-    parts.push({
-      x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.6,
-      vx: (Math.random() - 0.5) * 80, vy: 120 + Math.random() * 200, g: 120,
-      r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 10, s: 7 + Math.random() * 7,
-      c: pick(CONFETTI, Math.random), life: 3 + Math.random() * 1.5, rect: Math.random() < 0.7,
-    });
-  }
-}
-let fxDirty = false;
-function drawFx(dt) {
-  if (!parts.length && !fxDirty) return;
-  ctx.clearRect(0, 0, innerWidth, innerHeight);
-  fxDirty = parts.length > 0;
-  parts = parts.filter((p) => (p.life -= dt) > 0);
-  for (const p of parts) {
-    p.vy += p.g * dt; p.vx *= 0.985;
-    p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, p.life * 2);
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.r);
-    ctx.fillStyle = p.c;
-    if (p.rect) ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
-    else { ctx.beginPath(); ctx.arc(0, 0, p.s / 2.6, 0, 6.283); ctx.fill(); }
-    ctx.restore();
-  }
-}
+const fx = createConfetti($('#fx'), { colors: CONFETTI, reduced });
+const { burst, shower } = fx;
+const drawFx = fx.draw;
+const resizeFx = fx.resize;
+const flyTo = (x, y, emoji, slot) => kitFlyTo(x, y, emoji, slot, game.size);
 
-// ---------- feedback ----------
-function floatText(x, y, text, kind) {
-  const el = document.createElement('div');
-  el.className = `float ${kind}`;
-  el.textContent = text;
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
-  el.addEventListener('animationend', () => el.remove(), { once: true });
-  document.body.append(el);
-}
-function flyTo(x, y, emoji, slot) {
-  const c = document.createElement('div');
-  c.className = 'fly';
-  c.textContent = emoji;
-  c.style.left = `${x}px`;
-  c.style.top = `${y}px`;
-  c.style.fontSize = `${game.size}px`;
-  document.body.append(c);
-  const to = slot.getBoundingClientRect();
-  const dx = to.left + to.width / 2 - x;
-  const dy = to.top + to.height / 2 - y;
-  c.getBoundingClientRect(); // commit the start position before transitioning
-  c.style.transform = `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(${40 / game.size})`;
-  const land = () => {
-    if (!c.isConnected) return;
-    c.remove();
-    slot.classList.remove('land');
-    void slot.offsetWidth;
-    slot.classList.add('land');
-  };
-  c.addEventListener('transitionend', land, { once: true });
-  setTimeout(land, 900);
-}
+const overlay = createOverlay();
+const LOSE_STATES = ['level-failed', 'run-over'];
+const showOverlay = ({ action, ...o }) =>
+  overlay.show({ ...o, kind: LOSE_STATES.includes(body.dataset.state) ? 'lose' : 'win', onButton: action });
 
 // ---------- game ----------
 // Two modes:
@@ -202,7 +91,6 @@ const run = { lives: MAX_LIVES, stars: 0 };
 const daily = { round: 1, elapsed: 0, roundStart: 0, misses: 0, splits: [] };
 const byEl = new Map();
 let mode = 'run';
-let nextAction = null;
 
 function config(level) {
   return {
@@ -212,7 +100,10 @@ function config(level) {
     lookalike: Math.min(0.15 + level * 0.07, 0.8),
   };
 }
-const setState = (s) => { body.dataset.state = s; };
+const setState = (s) => {
+  body.dataset.state = s;
+  if (s === 'playing' || s === 'menu' || s === 'round-complete') overlay.hide();
+};
 const setMode = (m) => { mode = m; body.dataset.mode = m; };
 
 // ---------- the day ----------
@@ -505,30 +396,6 @@ function onMiss(item, e) {
   sfx.miss();
 }
 
-function showOverlay({ emoji, title, stars = 0, squares = '', text, button, action }) {
-  $('#ov-emoji').textContent = emoji;
-  $('#ov-title').textContent = title;
-  $('#ov-text').textContent = text;
-  $('#next').textContent = button;
-  const starsEl = $('#stars');
-  starsEl.replaceChildren();
-  if (squares) {
-    const q = document.createElement('div');
-    q.className = 'squares';
-    q.textContent = squares;
-    starsEl.append(q);
-  }
-  if (stars) {
-    for (let i = 0; i < 3; i++) {
-      const s = document.createElement('span');
-      s.textContent = '★';
-      if (i < stars) { s.className = 'on'; s.style.animationDelay = `${0.8 + i * 0.18}s`; }
-      starsEl.append(s);
-    }
-  }
-  nextAction = action;
-}
-
 function useHint() {
   if (game.hintUsed || mode !== 'run' || body.dataset.state !== 'playing') return;
   const left = game.items.filter((it) => game.targets.includes(it.emoji));
@@ -614,12 +481,10 @@ boardEl.addEventListener('pointerdown', (e) => {
 });
 $('#start').addEventListener('click', startRun);
 $('#daily').addEventListener('click', startDaily);
-$('#next').addEventListener('click', () => nextAction && nextAction());
 $('#home').addEventListener('click', showMenu);
 hintBtn.addEventListener('click', useHint);
-muteBtn.addEventListener('click', () => { muted = !muted; store.write('muted', muted); renderMute(); });
-document.addEventListener('gesturestart', (e) => e.preventDefault()); // no pinch zoom on iOS
-document.addEventListener('dblclick', (e) => e.preventDefault());
+muteBtn.addEventListener('click', () => { sound.toggle(); renderMute(); });
+lockZoom();
 window.addEventListener('resize', () => { resizeFx(); measure(); });
 
 resizeFx();

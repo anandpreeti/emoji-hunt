@@ -1,15 +1,15 @@
 {
-  "name": "Emoji Hunt",
-  "short_name": "Emoji Hunt",
-  "description": "Spot the 3 hidden emojis before time runs out.",
+  "name": "Tiny Arcade",
+  "short_name": "Tiny Arcade",
+  "description": "Tiny, cute games. Tap one.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffd6e8",
   "theme_color": "#ffd6e8",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

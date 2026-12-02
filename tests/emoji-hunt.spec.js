@@ -1,7 +1,7 @@
 // Smoke checks against the test contract in CLAUDE.md.
 import { test, expect } from '@playwright/test';
 
-const URL = '/?seed=1';
+const URL = '/emoji-hunt/?seed=1';
 
 test('loads without errors and shows the menu', async ({ page }) => {
   const errors = [];
@@ -61,7 +61,7 @@ test('a run starts with 3 lives', async ({ page }) => {
 });
 
 test('time running out costs a life, and 3 time-outs end the run', async ({ page }) => {
-  await page.goto('/?seed=1&time=1');
+  await page.goto('/emoji-hunt/?seed=1&time=1');
   await tapStart(page);
   await expect(page.locator('body')).toHaveAttribute('data-state', 'level-failed');
   await expect(page.locator('#lives')).toHaveAttribute('data-lives', '2');

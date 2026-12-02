@@ -1,8 +1,8 @@
 {
-  "name": "emoji-hunt",
+  "name": "tiny-arcade",
   "version": "0.1.0",
   "private": true,
-  "description": "A tiny, pretty find-the-emoji game for iPhone, deployed on Vercel.",
+  "description": "Tiny, cute games for iPhone (Emoji Hunt, Night Sky Seeker), deployed on Vercel.",
   "type": "module",
   "scripts": {
     "dev": "serve site -l 5173",

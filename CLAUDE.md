@@ -1,11 +1,81 @@
-# Emoji Hunt
+# Tiny Arcade
 
-A personal "boredom project": a find-the-objects game played mostly on an iPhone.
-The screen is full of drifting emojis on a soft gradient. A bar at the bottom shows
-3 target emojis. Tap each target to find it. Each level adds more emojis and more
-look-alikes. Built to be shared as a Vercel link and added to the iPhone Home Screen.
+A personal collection of tiny, cute browser games, played mostly on an iPhone. It's one Vercel
+link and one Home Screen app, with one folder per game. The GitHub repo is still named `emoji-hunt`
+(it began as that single game); the arcade's name is **Tiny Arcade**.
 
-## Game rules
+**This is a personal project.** It has nothing to do with Event Logic / Threadcode.
+Never use a work email for git here. The repo's git identity is set locally
+(`git config user.email`) to the owner's personal email. Claude can't push to `main` from this
+machine (a global hook blocks it), so the owner pushes with `! git push origin main`.
+
+## Stack: deliberately tiny
+
+- Plain HTML + CSS + JavaScript (ES modules). **No framework, no bundler, no build step.**
+- Everything the browser loads lives in `site/`. Vercel serves that folder as is.
+- The only dev dependencies are `serve` (local preview) and `@playwright/test` (checks).
+- No runtime dependencies or CDNs.
+- **Always use absolute paths** (`/shared/kit.js`, `/emoji-hunt/game.js`), never relative ones,
+  so pages work with or without a trailing slash.
+
+## Layout
+
+```
+site/                      ← deployed as is (Vercel outputDirectory)
+  index.html               ← arcade home: one card per game, shows saved bests
+  manifest.webmanifest     ← ONE Home Screen app for the whole arcade (start_url "/")
+  icons/                   ← arcade icons (npm run icons)
+  shared/
+    kit.js                 ← seeded random, saves, generated sound, confetti, floating text,
+                              fly-to-tray, overlay card, zoom lock
+    base.css               ← pastel background, glass, HUD, tray + slots, buttons, overlay card
+  emoji-hunt/              ← index.html, style.css (game-only), game.js
+  night-sky/               ← index.html, style.css (game-only), game.js
+tests/                     ← one spec per game + arcade.spec.js (home page)
+tools/make-icons.js        ← `npm run icons` renders site/icons/ (Apple emoji on macOS)
+playwright.config.js       ← iPhone 14 screen + touch, in Chromium (WebKit crashes on this macOS)
+vercel.json                ← static deploy of site/, trailingSlash
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Serves `site/` on port 5173. It prints a **Network** URL; open that on the iPhone (same Wi-Fi). |
+| `npm test` | All Playwright checks on an emulated iPhone 14 (Chromium). It starts its own server. |
+| `npm run icons` | Re-renders the arcade icons. |
+
+Deploys happen on Vercel automatically on every push to `main` (live: emoji-hunt-two.vercel.app).
+
+## Adding a new game (checklist)
+
+1. Create `site/<slug>/` with `index.html`, `style.css` and `game.js`. Copy the structure of
+   `night-sky/`: link `/shared/base.css` first, import from `/shared/kit.js`, and keep the shared
+   markup (`#board`, `#fx`, `#hud`, `#tray`/`#targets`, `#menu` with an `a.back` to `/`, and
+   `#overlay` with `#ov-emoji #ov-title #stars #ov-text #next #home`).
+2. Give it its own save prefix: `makeStore('<xx>.')`. Taken: `eh.` (Emoji Hunt), `ns.` (Night Sky).
+3. Add a card to `site/index.html` (`a.game-card[data-game="<slug>"]`), and bump the count in
+   `tests/arcade.spec.js`.
+4. Add `tests/<slug>.spec.js` and document the game's rules and hooks below.
+5. Taps register on `pointerdown` (instant on iPhone, and the tests can tap moving things).
+
+## Shared design rules (every game)
+
+- **Light, pastel and cute. No dark themes** (owner decision 2026-12-02). Night Sky is a soft
+  twilight (lavender → pink → peach), not a black sky.
+- **iPhone first:** portrait, respect `env(safe-area-inset-*)`, no pinch zoom (`lockZoom()`),
+  tap targets ≥ 44px.
+- **Motion everywhere, but smooth:** animate only `transform` and `opacity`, use one
+  `requestAnimationFrame` loop, and respect `prefers-reduced-motion`.
+- **Rewarding feedback:** pop + confetti + chime on success, a gentle shake on a miss, and stars
+  at the end.
+- **Not endless without stakes** (owner decision): every game has lives, a finite set of levels,
+  or a daily challenge.
+- Save progress in `localStorage` only. There is no backend.
+
+## Game: Emoji Hunt (`/emoji-hunt/`, saves `eh.`)
+
+Drifting emojis; find the 3 shown in the tray.
 
 - **Run (Play):** levels 1, 2, 3, … with 3 hearts. Time running out costs a heart and the
   level is retried. Every 5th level cleared gives a heart back (max 3). 0 hearts = run over;
@@ -15,76 +85,33 @@ look-alikes. Built to be shared as a Vercel link and added to the iPhone Home Sc
   everyone on a given local date (seeded by day number, day 1 = 2026-12-01). A stopwatch
   runs; a wrong tap adds 3s; no hints. One official try per day, so after it the button
   shows the result. Share sends coloured squares per round (🟩 <7s, 🟨 <14s, 🟥 slower).
-- The owner decided (2026-12-02): no endless mode without lives, keep the full emoji set,
-  keep the light pastel theme (no dark theme).
+- Keep the full emoji set (owner decision).
 
-**This is a personal project.** It has nothing to do with Event Logic / Threadcode.
-Never use a work email for git here. The repo's git identity is set locally
-(`git config user.email`) to the owner's personal email.
+Test contract (keep stable; update `tests/emoji-hunt.spec.js` in the same change):
+- `?seed=<n>` makes layout and targets deterministic (it also replaces the daily day number).
+- `?time=<seconds>` overrides the run's time per level.
+- `#board` holds `<button data-emoji="🍩">`; `#targets` holds `[data-target]` with `data-found`.
+- `body[data-state]`: `menu`, `playing`, `level-complete`, `level-failed`, `run-over`,
+  `round-complete` (daily, between rounds), `daily-done`. `body[data-mode]`: `run` | `daily`.
+- `#start` starts a run, `#daily` starts or shows today's challenge, `#level` shows
+  `Level <n>` / `Daily <round>/5`, `#lives[data-lives]` 0..3, `#next` overlay main button,
+  `#home` back to the menu.
 
-## Stack: deliberately tiny
+## Game: Night Sky Seeker (`/night-sky/`, saves `ns.`)
 
-- Plain HTML + CSS + JavaScript (ES modules). **No framework, no bundler, no build step.**
-- Everything the browser loads lives in `site/`. Vercel serves that folder as is.
-- The only dev dependencies are `serve` (local preview) and `@playwright/test` (smoke tests).
-- No runtime dependencies or CDNs. The game has to work offline once it's loaded.
+Things hide in a twilight sky. Each one slowly glows, then fades to almost invisible (each on its
+own rhythm). Find the ones in the tray before the sun comes up.
 
-## Layout
+- **10 nights.** Clear a night to unlock the next one. Stars 1–3 by time left (>50% = 3,
+  >20% = 2). Total ★ out of 30 shows on the menu and the arcade card.
+- Night *n*: 3 targets (4 from night 4, 5 from night 8), `3 + 2n` decoys, smaller and fainter
+  things each night, `45 − n` seconds. A wrong tap costs 3s.
+- Time running out = sunrise: the missed things glow pink and the night can be retried.
+- Twinkling star canvas + occasional shooting star; the sky warms up in the last 8 seconds.
 
-```
-site/                    ← deployed as is (Vercel outputDirectory)
-  index.html             ← markup + meta tags (viewport, iOS web-app, manifest)
-  style.css
-  game.js                ← all game logic
-  manifest.webmanifest   ← Add to Home Screen: name, colours, icons
-  icons/                 ← icon-192.png, icon-512.png, apple-touch-icon.png (180)
-tests/smoke.spec.js      ← Playwright checks against the test contract below
-tools/make-icons.js      ← `npm run icons` renders site/icons/ (Apple emoji on macOS)
-playwright.config.js     ← iPhone 14 screen + touch, in Chromium (WebKit crashes on this macOS)
-vercel.json              ← static deploy of site/
-```
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Serves `site/` on port 5173. It prints a **Network** URL; open that on the iPhone (same Wi-Fi). |
-| `npm test` | Playwright smoke tests on an emulated iPhone 14 (Chromium). It starts its own server. |
-| `npm run deploy:preview` | `vercel` gives a preview URL. |
-| `npm run deploy` | `vercel --prod` gives the shareable production URL. |
-
-First-time setup: `npm install && npx playwright install chromium`, then `npx vercel login` once.
-
-## Test contract (keep these hooks stable)
-
-The tests depend on these DOM hooks, and so can other tools. If you change one,
-update `tests/smoke.spec.js` in the same change.
-
-- `?seed=<n>` in the URL makes the board layout and targets deterministic (it also
-  replaces the day number in the daily challenge).
-- `?time=<seconds>` overrides the run's time per level (tests use `?time=1`).
-- `#board` holds every tappable emoji as a `<button data-emoji="🍩">`. A tap registers on
-  `pointerdown`, not `click`, so it feels instant and the tests can tap moving targets.
-- `#targets` holds the 3 targets as `[data-target="🍩"]` with `data-found="false|true"`.
-- `document.body.dataset.state` is one of `menu`, `playing`, `level-complete`,
-  `level-failed` (time ran out, a heart lost), `run-over` (no hearts left),
-  `round-complete` (daily, between rounds) or `daily-done`.
-- `document.body.dataset.mode` is `run` or `daily`.
-- `#start` starts a new run at level 1, and `#daily` starts (or shows) today's challenge.
-- `#level` shows `Level <n>` or `Daily <round>/5`.
-- `#lives` has `data-lives="0..3"`.
-- `#next` is the overlay's main button (Next level / Try again / Play again / Share), and
-  `#home` goes back to the menu.
-
-## Design rules (the UI must be hard to look away from)
-
-- **iPhone first:** portrait, `100dvh`, respect `env(safe-area-inset-*)`, no pinch zoom,
-  no text selection or callouts on tap, tap targets ≥ 44px.
-- **Motion everywhere, but smooth:** animate only `transform` and `opacity`, and aim for 60fps.
-  Use one `requestAnimationFrame` loop, not one timer per emoji.
-- **Rewarding feedback:** a pop and a confetti burst on a correct find, a gentle shake on a miss,
-  and a star rating plus best time when a level is complete.
-- **Look:** a slowly shifting pastel gradient, glassy (blurred, translucent) bars, rounded type,
-  soft shadows.
-- Respect `prefers-reduced-motion` by reducing drift and turning off confetti.
-- Save progress and best times in `localStorage`. There is no backend.
+Test contract (keep stable; update `tests/night-sky.spec.js` in the same change):
+- `?seed=<n>` and `?time=<seconds>` as in Emoji Hunt.
+- `#nights` holds `button[data-night="1..10"]`; locked nights are `disabled`.
+- `#board` holds `<button data-thing="🚀">`; `#targets` holds `[data-target]` with `data-found`.
+- `body[data-state]`: `menu`, `playing`, `night-complete`, `night-failed`.
+- `#night` shows `Night <n>`, `#next` overlay main button, `#home` back to the nights.

@@ -1,0 +1,78 @@
+/* Night Sky Seeker: a soft twilight (lavender → pink → peach), never a dark theme.
+   The shared look is /shared/base.css; this file only recolours it and adds the sky. */
+
+body { background: #b9a2ee; }
+.bg {
+  background: linear-gradient(180deg, #8f7be0 0%, #b597ec 32%, #e9a6d0 66%, #ffc9ad 100%);
+  background-size: 100% 220%;
+  animation: dusk 30s ease-in-out infinite alternate;
+}
+@keyframes dusk { from { background-position: 0 0%; } to { background-position: 0 100%; } }
+.b1 { background: #ffb1d8; opacity: .45; }
+.b2 { background: #ffd9a0; opacity: .4; }
+.b3 { background: #9fb4ff; opacity: .35; }
+
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Time running out = the sun coming up. */
+body.dawn .bg { filter: saturate(1.2) brightness(1.08) hue-rotate(-12deg); transition: filter 4s; }
+
+/* ---------- hidden things ---------- */
+.t {
+  position: absolute; left: 0; top: 0; padding: 0; border: 0; background: none;
+  width: var(--hit); height: var(--hit); display: grid; place-items: center;
+  font-size: var(--size); line-height: 1; cursor: pointer;
+  animation: drift-y var(--float) ease-in-out infinite alternate;
+}
+.t .g {
+  display: block; opacity: var(--lo);
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, .95)) drop-shadow(0 0 14px rgba(255, 236, 170, .7));
+  animation: glow var(--d) ease-in-out var(--dl) infinite alternate;
+}
+@keyframes glow { 0%, 35% { opacity: var(--lo); } 100% { opacity: var(--hi); } }
+@keyframes drift-y { from { transform: translate(var(--x), var(--y)); } to { transform: translate(var(--x), calc(var(--y) - 10px)); } }
+.t.shake .g { animation: shake .42s, glow var(--d) ease-in-out var(--dl) infinite alternate; }
+.t.reveal .g { opacity: 1; animation: none; }
+.t.reveal::before {
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  box-shadow: 0 0 0 3px #fff, 0 0 26px 10px rgba(255, 95, 158, .9);
+  animation: ring .8s ease-in-out infinite alternate;
+}
+@keyframes ring { from { transform: scale(.9); opacity: .7; } to { transform: scale(1.15); opacity: 1; } }
+
+/* ---------- HUD / tray on the twilight ---------- */
+.glass { background: rgba(255, 255, 255, .3); border-color: rgba(255, 255, 255, .55); }
+.pill { background: linear-gradient(135deg, #8f6bff, #ff7fb8); box-shadow: 0 4px 12px rgba(143, 107, 255, .45); }
+#timebar { background: linear-gradient(90deg, #ffe38a, #ffc0e0, #c7b5ff); }
+.tray-label { color: #fff; opacity: .8; }
+.slot { background: rgba(255, 255, 255, .55); }
+#targets[data-count="4"] .slot, #targets[data-count="5"] .slot { width: 54px; height: 54px; font-size: 32px; border-radius: 18px; }
+#targets[data-count="5"] { gap: 8px; }
+
+/* ---------- menu ---------- */
+.logo { font-size: 72px; animation: bob 2.6s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(255, 240, 180, .9)); }
+.title { margin: 4px 0 10px; font-size: 50px; line-height: .95; font-weight: 900; letter-spacing: -.01em; color: #fff; }
+.title span { display: block; text-shadow: 0 0 18px rgba(255, 236, 170, .85), 0 4px 0 rgba(143, 107, 255, .35); }
+.tagline { margin: 0 0 22px; font-size: 17px; font-weight: 600; color: #fff; opacity: .9; line-height: 1.35; }
+.menu-inner .best { color: #fff; opacity: .9; }
+.back { background: rgba(255, 255, 255, .4); }
+
+.nights { display: grid; grid-template-columns: repeat(5, 58px); gap: 10px; justify-content: center; }
+.night {
+  height: 70px; border: 0; border-radius: 20px; padding: 6px 0 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: rgba(255, 255, 255, .55); box-shadow: 0 6px 14px rgba(90, 50, 150, .18);
+  transition: transform .12s;
+}
+.night:active { transform: scale(.92); }
+.night b { font-size: 22px; font-weight: 900; }
+.night small { font-size: 11px; color: var(--gold); letter-spacing: -1px; text-shadow: 0 1px 0 rgba(120, 80, 0, .25); }
+.night small .off { color: rgba(43, 33, 64, .2); text-shadow: none; }
+.night.next { background: linear-gradient(135deg, #ffe9a8, #ffc3e1); animation: breathe-soft 1.6s ease-in-out infinite; }
+.night:disabled { opacity: .45; }
+@keyframes breathe-soft { 50% { transform: scale(1.07); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .t, .t .g, .logo, .night.next { animation: none !important; }
+  .t .g { opacity: var(--hi); }
+}

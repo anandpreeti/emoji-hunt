@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Emoji Hunt · Tiny Arcade</title>
+  <meta name="description" content="Spot the 3 hidden emojis before time runs out.">
+  <meta name="theme-color" content="#ffd6e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Emoji Hunt">
+  <meta property="og:title" content="Emoji Hunt 🔍">
+  <meta property="og:description" content="Spot the 3 hidden emojis before time runs out.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/shared/base.css">
+  <link rel="stylesheet" href="/emoji-hunt/style.css">
+</head>
+<body data-state="menu" data-mode="run">
+  <div class="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+  <main id="board" aria-label="Game board"></main>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header id="hud" class="glass">
+    <div id="level" class="pill">Level 1</div>
+    <div id="lives" class="lives" data-lives="3" aria-label="Lives">❤️❤️❤️</div>
+    <div class="timer"><div id="timebar"></div></div>
+    <div id="clock" class="clock">0.0s</div>
+    <button id="hint" class="icon-btn" type="button" aria-label="Hint">💡</button>
+    <button id="mute" class="icon-btn" type="button" aria-label="Sound on or off">🔊</button>
+  </header>
+
+  <footer id="tray" class="glass">
+    <div class="tray-label">find</div>
+    <div id="targets"></div>
+  </footer>
+
+  <section id="menu" class="screen">
+    <a class="back" href="/">← Arcade</a>
+    <div class="floaties" aria-hidden="true"></div>
+    <div class="menu-inner">
+      <div class="logo" aria-hidden="true">🔍</div>
+      <h1 class="title"><span>Emoji</span><span>Hunt</span></h1>
+      <p class="tagline">Spot the 3 hidden emojis<br>before time runs out.</p>
+      <button id="start" class="cta" type="button">Play</button>
+      <button id="daily" class="cta cta-soft" type="button">📅 Daily challenge</button>
+      <p id="best" class="best"></p>
+    </div>
+  </section>
+
+  <section id="overlay" class="screen">
+    <div class="card glass">
+      <div id="ov-emoji" class="ov-emoji">🎉</div>
+      <h2 id="ov-title">Level complete!</h2>
+      <div id="stars" class="stars"></div>
+      <p id="ov-text"></p>
+      <button id="next" class="cta" type="button">Next level</button>
+      <button id="home" class="link" type="button">Menu</button>
+    </div>
+  </section>
+
+  <script type="module" src="/emoji-hunt/game.js"></script>
+</body>
+</html>
