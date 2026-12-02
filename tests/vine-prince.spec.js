@@ -50,3 +50,13 @@ test('reaching the top finds the slippers and opens chapter 2', async ({ page })
   await expect(page.locator('[data-chapter="1"]')).toHaveAttribute('data-found', 'true');
   await expect(page.locator('[data-chapter="2"]')).toBeEnabled();
 });
+
+test('meeting the princess plays the surprise scene, then the finale card', async ({ page }) => {
+  await page.goto('/vine-prince/?seed=1');
+  await page.evaluate(() => localStorage.setItem('vp.cleared', '3'));
+  await page.goto('/vine-prince/?seed=1&length=300&speed=3');
+  await tapChapter(page, 4);
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'meeting', { timeout: 5000 });
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'chapter-complete', { timeout: 6000 });
+  await expect(page.locator('#ov-title')).toHaveText('You found the princess!');
+});

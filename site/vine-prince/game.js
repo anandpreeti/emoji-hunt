@@ -63,6 +63,8 @@ let px = 0; // the prince's drawn x (glides between vines)
 let hopT = 1; // 0→1 during a hop
 let safe = 0; // seconds of blinking after a bump
 let things = [];
+let meeting = null; // the finale scene: { t, hearts: [], sparkles: [] } while it plays
+const MEET_SCENE = 3.4; // seconds of scene before the card appears
 
 const setState = (s) => {
   body.dataset.state = s;
@@ -121,7 +123,7 @@ function renderMenu() {
     box.append(b);
   });
 }
-function showMenu() { renderMenu(); setState('menu'); }
+function showMenu() { meeting = null; renderMenu(); setState('menu'); }
 
 // ---------- building a chapter ----------
 function critterTypes(n) {
@@ -145,6 +147,7 @@ function startChapter(n) {
   px = g.lanes[1];
   hopT = 1;
   safe = 0;
+  meeting = null;
 
   things = [];
   const gap = Math.max(110, 170 - n * 15);
@@ -205,6 +208,12 @@ function bump(t) {
 }
 
 function chapterComplete() {
+  if (chapter === CHAPTERS.length && !meeting) { // the prince meets the princess: play the scene first
+    meeting = { t: 0, hearts: [], sparkles: [], shown: false };
+    setState('meeting');
+    sfx.found();
+    return;
+  }
   const c = CHAPTERS[chapter - 1];
   const stars = hearts >= 3 ? 3 : hearts === 2 ? 2 : 1;
   const map = store$.stars();
@@ -215,7 +224,7 @@ function chapterComplete() {
   store.write('found', found);
   if (chapter > store.read('cleared', 0)) store.write('cleared', chapter);
   setState('chapter-complete');
-  sfx.found();
+  if (!meeting) sfx.found();
   setTimeout(() => fx.shower(chapter === CHAPTERS.length ? 220 : 140), 300);
   const last = chapter === CHAPTERS.length;
   const n = chapter;
@@ -405,6 +414,104 @@ function draw(t) {
   }
 }
 
+// ---------- the meeting scene ----------
+function heartPath(c, x, y, s) {
+  c.beginPath();
+  c.moveTo(x, y + s * 0.9);
+  c.bezierCurveTo(x - s * 1.4, y - s * 0.2, x - s * 0.5, y - s * 1.2, x, y - s * 0.4);
+  c.bezierCurveTo(x + s * 0.5, y - s * 1.2, x + s * 1.4, y - s * 0.2, x, y + s * 0.9);
+}
+function sparkle(c, x, y, s, rot) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.beginPath();
+  c.moveTo(0, -s); c.quadraticCurveTo(0, 0, s, 0); c.quadraticCurveTo(0, 0, 0, s);
+  c.quadraticCurveTo(0, 0, -s, 0); c.quadraticCurveTo(0, 0, 0, -s);
+  c.fill();
+  c.restore();
+}
+function drawMeeting(t, dt) {
+  const m = meeting;
+  m.t += dt;
+  const fade = clamp(m.t / 0.6, 0, 1);
+  const { w, h } = g;
+
+  // soft pink sky
+  const bgGrad = ctx.createRadialGradient(w / 2, h * 0.45, 10, w / 2, h * 0.45, Math.max(w, h) * 0.75);
+  bgGrad.addColorStop(0, '#fff0f7');
+  bgGrad.addColorStop(0.55, '#ffd1e6');
+  bgGrad.addColorStop(1, '#ffb3d6');
+  ctx.globalAlpha = fade;
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // the big glowing heart behind them
+  const beat = reduced ? 1 : 1 + 0.06 * Math.sin(t * 5) + 0.03 * Math.sin(t * 10);
+  const hs = Math.min(w, h) * 0.32 * beat * (0.6 + 0.4 * fade);
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,120,180,0.8)';
+  ctx.shadowBlur = 40;
+  const hg = ctx.createLinearGradient(0, h * 0.45 - hs, 0, h * 0.45 + hs);
+  hg.addColorStop(0, '#ffc2e0');
+  hg.addColorStop(1, '#ff8cc0');
+  ctx.fillStyle = hg;
+  heartPath(ctx, w / 2, h * 0.42, hs);
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath(); ctx.ellipse(w / 2 - hs * 0.45, h * 0.42 - hs * 0.45, hs * 0.22, hs * 0.12, -0.6, 0, 6.283); ctx.fill();
+
+  // little hearts floating up + sparkles twinkling
+  if (!reduced && Math.random() < dt * 10) {
+    m.hearts.push({ x: Math.random() * w, y: h + 20, s: 6 + Math.random() * 10, sp: 50 + Math.random() * 60, ph: Math.random() * 6.28, col: Math.random() < 0.5 ? '#ff8cc0' : '#ffb3d9' });
+  }
+  if (!reduced && Math.random() < dt * 14) {
+    m.sparkles.push({ x: Math.random() * w, y: Math.random() * h * 0.85, life: 0.9, s: 4 + Math.random() * 7, rot: Math.random() * 6.28 });
+  }
+  m.hearts = m.hearts.filter((hh) => (hh.y -= hh.sp * dt) > -30);
+  for (const hh of m.hearts) {
+    ctx.fillStyle = hh.col;
+    heartPath(ctx, hh.x + Math.sin(t * 2 + hh.ph) * 10, hh.y, hh.s);
+    ctx.fill();
+  }
+  m.sparkles = m.sparkles.filter((sp) => (sp.life -= dt) > 0);
+  for (const sp of m.sparkles) {
+    ctx.globalAlpha = fade * Math.sin(Math.PI * (sp.life / 0.9));
+    ctx.fillStyle = '#ffffff';
+    sparkle(ctx, sp.x, sp.y, sp.s, sp.rot + t);
+  }
+  ctx.globalAlpha = fade;
+
+  // the two of them: she's surprised first, then happy; he bounces
+  const surprised = m.t < 1.9;
+  const hop = reduced ? 0 : Math.abs(Math.sin(t * 6)) * 10;
+  const S = Math.min(w * 0.36, 150);
+  drawPrince(ctx, w * 0.32, h * 0.66 - hop, S, { t, climb: false });
+  const jump = surprised && m.t < 0.5 && !reduced ? Math.sin((m.t / 0.5) * Math.PI) * 18 : 0;
+  drawPrincess(ctx, w * 0.68, h * 0.64 - jump, S * 1.03, { t, surprised, wave: !surprised });
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#000';
+  if (surprised && m.t > 0.15) { // "!" pops above her head
+    const pop = clamp((m.t - 0.15) / 0.2, 0, 1);
+    ctx.font = `${Math.round(34 * (0.4 + 0.6 * pop) + (reduced ? 0 : Math.sin(t * 12) * 2))}px serif`;
+    ctx.fillText('❗', w * 0.68 + S * 0.22, h * 0.64 - S * 0.62);
+  }
+  if (!surprised) { // a heart rises between them
+    const k = clamp((m.t - 1.9) / 1.2, 0, 1);
+    ctx.globalAlpha = fade * (1 - Math.max(0, k - 0.8) * 5);
+    ctx.font = `${Math.round(30 + 14 * k)}px serif`;
+    ctx.fillText('💕', w / 2, h * 0.5 - k * 60);
+  }
+  ctx.globalAlpha = 1;
+
+  if (!m.shown && m.t >= MEET_SCENE) {
+    m.shown = true;
+    chapterComplete();
+  }
+}
+
 // ---------- main loop ----------
 let last = performance.now();
 function tick(now) {
@@ -413,6 +520,7 @@ function tick(now) {
   const t = now / 1000;
   if (body.dataset.state === 'playing') update(dt, t);
   draw(t);
+  if (meeting && (body.dataset.state === 'meeting' || body.dataset.state === 'chapter-complete')) drawMeeting(t, dt);
   if (body.dataset.state === 'menu') drawHero(t);
   fx.draw(dt);
   requestAnimationFrame(tick);

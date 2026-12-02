@@ -47,7 +47,25 @@ function eyes(c, S, y, sad, blink) {
     }
   }
 }
-function face(c, S, cy, { sad = false, t = 0 } = {}) {
+function face(c, S, cy, { sad = false, t = 0, surprised = false } = {}) {
+  if (surprised) { // big sparkly eyes, rosy cheeks, a little "o" mouth
+    for (const sx of [-1, 1]) {
+      const ex = sx * 0.07 * S;
+      c.fillStyle = INK;
+      ellipse(c, ex, cy + 0.015 * S, 0.042 * S, 0.055 * S);
+      c.fillStyle = WHITE;
+      ellipse(c, ex + 0.014 * S, cy - 0.005 * S, 0.016 * S, 0.016 * S);
+      ellipse(c, ex - 0.012 * S, cy + 0.035 * S, 0.008 * S, 0.008 * S);
+    }
+    c.fillStyle = 'rgba(255,110,150,0.7)';
+    ellipse(c, -0.12 * S, cy + 0.075 * S, 0.045 * S, 0.028 * S);
+    ellipse(c, 0.12 * S, cy + 0.075 * S, 0.045 * S, 0.028 * S);
+    c.fillStyle = '#c0567a';
+    ellipse(c, 0, cy + 0.095 * S, 0.022 * S, 0.028 * S);
+    c.fillStyle = '#ff9ab8';
+    ellipse(c, 0, cy + 0.105 * S, 0.012 * S, 0.012 * S);
+    return;
+  }
   const blink = !reduced && (t % 3.3) < 0.12;
   eyes(c, S, cy + 0.02 * S, sad, blink);
   c.fillStyle = CHEEK;
@@ -142,8 +160,8 @@ export function drawPrince(c, x, y, S, { t = 0, climb = true, sad = false } = {}
   c.restore();
 }
 
-// The princess in a white ball gown, waving.
-export function drawPrincess(c, x, y, S, { t = 0, wave = true } = {}) {
+// The princess in a white ball gown, waving — or surprised, with her hands on her cheeks.
+export function drawPrincess(c, x, y, S, { t = 0, wave = true, surprised = false } = {}) {
   c.save();
   c.translate(x, y);
   const hy = -0.28 * S;
@@ -182,16 +200,18 @@ export function drawPrincess(c, x, y, S, { t = 0, wave = true } = {}) {
   c.fillStyle = '#ffc9e3';
   for (const [sx, sy] of [[-0.15, 0.2], [0.05, 0.15], [0.17, 0.28], [-0.05, 0.32], [0.1, 0.06]]) ellipse(c, sx * S, sy * S, 0.012 * S, 0.012 * S);
 
-  // arms: one holding the gown, one waving
-  limb(c, -0.1 * S, -0.08 * S, -0.17 * S, 0.06 * S, 0.06 * S);
-  c.fillStyle = SKIN;
-  ellipse(c, -0.18 * S, 0.08 * S, 0.035 * S, 0.035 * S);
-  const wa = wave && !reduced ? Math.sin(t * 6) * 0.35 : 0;
-  const ax = 0.1 * S + Math.cos(-1.1 + wa) * 0.17 * S;
-  const ay = -0.08 * S + Math.sin(-1.1 + wa) * 0.17 * S;
-  limb(c, 0.1 * S, -0.08 * S, ax, ay, 0.06 * S);
-  c.fillStyle = SKIN;
-  ellipse(c, ax, ay, 0.035 * S, 0.035 * S);
+  // arms: one holding the gown, one waving (surprised: both drawn later, hands on her cheeks)
+  if (!surprised) {
+    limb(c, -0.1 * S, -0.08 * S, -0.17 * S, 0.06 * S, 0.06 * S);
+    c.fillStyle = SKIN;
+    ellipse(c, -0.18 * S, 0.08 * S, 0.035 * S, 0.035 * S);
+    const wa = wave && !reduced ? Math.sin(t * 6) * 0.35 : 0;
+    const ax = 0.1 * S + Math.cos(-1.1 + wa) * 0.17 * S;
+    const ay = -0.08 * S + Math.sin(-1.1 + wa) * 0.17 * S;
+    limb(c, 0.1 * S, -0.08 * S, ax, ay, 0.06 * S);
+    c.fillStyle = SKIN;
+    ellipse(c, ax, ay, 0.035 * S, 0.035 * S);
+  }
 
   // head: face, fringe, tiara
   c.fillStyle = SKIN;
@@ -204,7 +224,14 @@ export function drawPrincess(c, x, y, S, { t = 0, wave = true } = {}) {
   c.quadraticCurveTo(0.1 * S, hy - 0.07 * S, 0, hy - 0.06 * S);
   c.quadraticCurveTo(-0.1 * S, hy - 0.07 * S, -0.19 * S, hy + 0.02 * S);
   c.fill();
-  face(c, S, hy, { t: t + 1.3 });
+  face(c, S, hy, { t: t + 1.3, surprised });
+  if (surprised) { // hands on her cheeks
+    for (const sx of [-1, 1]) {
+      limb(c, sx * 0.1 * S, -0.08 * S, sx * 0.16 * S, hy + 0.12 * S, 0.06 * S);
+      c.fillStyle = SKIN;
+      ellipse(c, sx * 0.155 * S, hy + 0.09 * S, 0.04 * S, 0.045 * S);
+    }
+  }
   c.fillStyle = GOLD;
   c.beginPath();
   const tb = hy - 0.14 * S;

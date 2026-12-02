@@ -231,7 +231,13 @@ ring and eventually the princess"); Claude filled in the rules.
   −1 of 3 ❤️ and a moment of blinking safety; 0 = "Too many critters!" and the chapter is retried.
 - 🌸 flowers to pick on free vines (counted in the HUD); a rare 💗 heals one heart.
 - **4 chapters**, each ending at the top: 🩰 slippers, 📿 necklace, 💍 ring, then the drawn
-  princess on a castle balcony ("Together at last 💕"); the vines end at the goal. The menu shows
+  princess on a castle balcony; the vines end at the goal.
+- **The meeting scene** (owner request) plays before the finale card: the screen fades to soft
+  pink with a big glowing, beating heart, little hearts floating up and white sparkles. The
+  princess is **surprised** first (big sparkly eyes, "o" mouth, hands on rosy cheeks, a little
+  jump, a ❗), then smiles and waves while the prince bounces and a 💕 rises between them.
+  After 3.4s the "You found the princess!" card appears ("Together at last 💕"), scene still
+  playing behind it. The menu shows
   the four finds (🩰 📿 💍 👑, grey until found).
   Stars by hearts left. The HUD bar shows how far up he is.
 
@@ -240,7 +246,8 @@ Test contract (keep stable; update `tests/vine-prince.spec.js` in the same chang
   always sits on the middle vine (where he starts), and there are none in the first 420px.
 - `#chapters` holds `button[data-chapter="1..4"][data-found]`; `#board[data-lane]` 0..2,
   `#hearts[data-hearts]` 0..3, `#flowers`.
-- `body[data-state]`: `menu`, `playing`, `chapter-complete`, `chapter-failed`.
+- `body[data-state]`: `menu`, `playing`, `meeting` (chapter 4's scene), `chapter-complete`,
+  `chapter-failed`.
 
 ## Open question (2026-12-02): levels vs endless
 
