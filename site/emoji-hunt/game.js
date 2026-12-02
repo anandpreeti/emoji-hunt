@@ -4,6 +4,7 @@ import {
   mulberry32, clamp, makeStore, createSound, createConfetti, floatText,
   flyTo as kitFlyTo, createOverlay, lockZoom, reducedMotion as reduced,
 } from '/shared/kit.js';
+import { mountGameMenu } from '/shared/games.js';
 
 // Look-alike families. Targets come from 3 different families; later levels fill
 // the board with more decoys from those same families, so the eye has to work harder.
@@ -485,6 +486,7 @@ $('#home').addEventListener('click', showMenu);
 hintBtn.addEventListener('click', useHint);
 muteBtn.addEventListener('click', () => { sound.toggle(); renderMute(); });
 lockZoom();
+mountGameMenu('emoji-hunt');
 window.addEventListener('resize', () => { resizeFx(); measure(); });
 
 resizeFx();

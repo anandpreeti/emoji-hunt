@@ -5,6 +5,7 @@ import {
   mulberry32, clamp, makeStore, createSound, createConfetti, floatText,
   flyTo, createOverlay, replayClass, lockZoom, reducedMotion as reduced,
 } from '/shared/kit.js';
+import { mountGameMenu } from '/shared/games.js';
 
 const THINGS = ['🌙', '🪐', '🚀', '🛸', '🦉', '🎈', '🪁', '🐋', '🦋', '🌈',
   '🦢', '👾', '🐉', '🧚', '🎐', '🏮', '🍄', '🦄', '🐙', '🌻'];
@@ -335,6 +336,7 @@ $('#home').addEventListener('click', showMenu);
 muteBtn.addEventListener('click', () => { sound.toggle(); renderMute(); });
 window.addEventListener('resize', () => { fx.resize(); resizeSky(); });
 lockZoom();
+mountGameMenu('night-sky');
 
 resizeSky();
 renderMute();

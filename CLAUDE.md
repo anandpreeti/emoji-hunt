@@ -28,9 +28,13 @@ site/                      ← deployed as is (Vercel outputDirectory)
   shared/
     kit.js                 ← seeded random, saves, generated sound, confetti, floating text,
                               fly-to-tray, overlay card, zoom lock
-    base.css               ← pastel background, glass, HUD, tray + slots, buttons, overlay card
+    base.css               ← pastel background, glass, HUD, tray + slots, buttons, overlay card,
+                              🎮 Games menu sheet
+    games.js               ← THE list of games (name, emoji, tagline, tile colour, progress text).
+                              Builds the home page cards and the in-game 🎮 Games menu.
   emoji-hunt/              ← index.html, style.css (game-only), game.js
   night-sky/               ← index.html, style.css (game-only), game.js
+  snack-snake/             ← index.html, style.css (game-only), game.js
 tests/                     ← one spec per game + arcade.spec.js (home page)
 tools/make-icons.js        ← `npm run icons` renders site/icons/ (Apple emoji on macOS)
 playwright.config.js       ← iPhone 14 screen + touch, in Chromium (WebKit crashes on this macOS)
@@ -53,11 +57,16 @@ Deploys happen on Vercel automatically on every push to `main` (live: emoji-hunt
    `night-sky/`: link `/shared/base.css` first, import from `/shared/kit.js`, and keep the shared
    markup (`#board`, `#fx`, `#hud`, `#tray`/`#targets`, `#menu` with an `a.back` to `/`, and
    `#overlay` with `#ov-emoji #ov-title #stars #ov-text #next #home`).
-2. Give it its own save prefix: `makeStore('<xx>.')`. Taken: `eh.` (Emoji Hunt), `ns.` (Night Sky).
-3. Add a card to `site/index.html` (`a.game-card[data-game="<slug>"]`), and bump the count in
-   `tests/arcade.spec.js`.
+2. Give it its own save prefix: `makeStore('<xx>.')`. Taken: `eh.` (Emoji Hunt), `ns.` (Night
+   Sky), `ss.` (Snack Snake).
+3. Add an entry to `GAMES` in `site/shared/games.js` (this puts it on the home page and in every
+   game's 🎮 Games menu), call `mountGameMenu('<slug>')` in the game, and add the slug to `GAMES`
+   in `tests/arcade.spec.js`.
 4. Add `tests/<slug>.spec.js` and document the game's rules and hooks below.
 5. Taps register on `pointerdown` (instant on iPhone, and the tests can tap moving things).
+
+Players never need to know URLs: the home page lists every game, and each game's start screen
+has "← Arcade" (top left) and "🎮 Games" (top right, a sheet to jump to any other game).
 
 ## Shared design rules (every game)
 
@@ -115,3 +124,26 @@ Test contract (keep stable; update `tests/night-sky.spec.js` in the same change)
 - `#board` holds `<button data-thing="🚀">`; `#targets` holds `[data-target]` with `data-found`.
 - `body[data-state]`: `menu`, `playing`, `night-complete`, `night-failed`.
 - `#night` shows `Night <n>`, `#next` overlay main button, `#home` back to the nights.
+
+## Game: Snack Snake (`/snack-snake/`, saves `ss.`)
+
+A cute snake (round mint→sky body, blinking eyes, pink cheeks, a flicking tongue) on a pastel
+checkered garden, 15 columns wide. Swipe anywhere to steer (several turns per swipe are fine),
+or tap the ◀ ▲ ▼ ▶ pads, or use arrow keys / WASD.
+
+- Each snack = +1 and one segment longer. Every 5th snack is a golden ⭐ worth +5 that blinks
+  and disappears after 6 seconds. It speeds up with every snack (150 ms per step, down to 70).
+- Bonking a wall or its own tail ends the game (😵 eyes). A U-turn straight back is ignored.
+  Best score is saved.
+- **The longer it grows, the more golden and sparkly it gets** (owner request): colour blends
+  towards a shimmering gold from length 4 to 26, with a golden glow and twinkling sparkles.
+  Milestones at length 12 "Shiny! ✨", 20 "Golden! 🌟", 27 "Royal snake! 👑"; fully golden
+  = a tiny crown.
+- Canvas emoji take the current fill's transparency, so set a solid `fillStyle` before `fillText`.
+
+Test contract (keep stable; update `tests/snack-snake.spec.js` in the same change):
+- `?seed=<n>` deterministic snacks; `?step=<ms>` fixed speed; `?grow=<n>` starts n segments
+  longer (to preview the golden look).
+- The first snack is always 3 cells straight ahead, so a new game scores 1 without input.
+- `#score` = the number, `#board[data-dir]` = `up|down|left|right`, `[data-pad="…"]` pads.
+- `body[data-state]`: `menu`, `playing`, `game-over`. `#next` = Play again, `#home` = menu.
